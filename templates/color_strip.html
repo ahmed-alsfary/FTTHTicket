@@ -1,0 +1,5 @@
+<div class="color-strip" aria-label="ألوان الرنك">
+  {% for color in colors %}
+  <span style="background: {{ fiber_colors.get(color.color_en, '#94a3b8') }}" title="{{ color.position }} · {{ color.color_ar }} · {{ color.color_en }}"></span>
+  {% endfor %}
+</div>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}FDT و FAT{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>FDT و FAT</h1>
+    <p>كل عمود FAT مرتبط بكابينة FDT، ولكل كابينة 24 بورت: 12 مين و12 باك اب</p>
+  </div>
+</header>
+
+{% if g.user.role in ("admin", "leader") %}
+<div class="split">
+  <form method="post" class="card form-grid">
+    <input type="hidden" name="kind" value="fdt">
+    <h2 class="wide">كابينة FDT جديدة</h2>
+    <label>الرمز<input name="code" placeholder="FDT-KR-02" required></label>
+    <label>الاسم<input name="name" required></label>
+    <label>المنطقة<input name="area"></label>
+    <label>العنوان<input name="address"></label>
+    <label class="wide">ملاحظة<input name="note"></label>
+    <button type="submit">إضافة كابينة</button>
+  </form>
+  <form method="post" class="card stack">
+    <input type="hidden" name="kind" value="fat">
+    <h2>عمود FAT جديد</h2>
+    <label>الرمز<input name="code" placeholder="FAT-14" required></label>
+    <label>الاسم<input name="name" required></label>
+    <label>الكابينة
+      <select name="fdt_id" required>
+        <option value="">اختر الكابينة</option>
+        {% for cabinet in cabinets %}
+        <option value="{{ cabinet.id }}">{{ cabinet.code }} · {{ cabinet.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>المنطقة<input name="area"></label>
+    <label>البورت
+      <select name="port_id">
+        <option value="">بدون بورت الآن</option>
+        {% for port in free_ports %}
+        <option value="{{ port.id }}">{{ port.fdt_code }} · {{ port_lanes[port.lane] }} {{ port.port_no }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">إضافة عمود</button>
+  </form>
+</div>
+{% endif %}
+
+<section class="card">
+  <h2>الكابينات</h2>
+  <table>
+    <thead><tr><th>FDT</th><th>المنطقة</th><th>الأعمدة</th><th>مين مشغول</th><th>باك اب مشغول</th><th>بورتات فارغة</th></tr></thead>
+    <tbody>
+      {% for cabinet in cabinets %}
+      <tr>
+        <td><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a><small>{{ cabinet.name }}</small></td>
+        <td>{{ cabinet.area or "—" }}</td>
+        <td>{{ cabinet.pole_count }}</td>
+        <td>{{ cabinet.main_used }} / 12</td>
+        <td>{{ cabinet.backup_used }} / 12</td>
+        <td>{{ cabinet.free_ports }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">لا توجد كابينات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>الأعمدة</h2>
+  <table>
+    <thead><tr><th>FAT</th><th>المنطقة</th><th>الكابينة</th><th>البورت</th></tr></thead>
+    <tbody>
+      {% for pole in poles %}
+      <tr>
+        <td>{{ pole.code }}<small>{{ pole.name }}</small></td>
+        <td>{{ pole.area or "—" }}</td>
+        <td><a href="{{ url_for('fdt_view', fdt_id=pole.fdt_id) }}">{{ pole.fdt_code }}</a><small>{{ pole.fdt_name }}</small></td>
+        <td>{% if pole.port_no %}{{ port_lanes[pole.lane] }} {{ pole.port_no }}{% else %}غير مربوط{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">لا توجد أعمدة</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

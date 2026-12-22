@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}الأقسام{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>الأقسام</h1><p>أقسام شركة الفايبر</p></div></header>
+{% if g.user.role == "admin" %}
+<form method="post" class="card filters">
+  <input name="name" placeholder="اسم القسم" required>
+  <input name="code" placeholder="الرمز" required>
+  <input name="note" placeholder="ملاحظة">
+  <button type="submit">إضافة قسم</button>
+</form>
+{% endif %}
+<section class="card">
+  <table>
+    <thead><tr><th>القسم</th><th>الرمز</th><th>الملاحظة</th><th>الموظفون</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><td>{{ row.name }}</td><td>{{ row.code }}</td><td>{{ row.note }}</td><td>{{ row.staff_count }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

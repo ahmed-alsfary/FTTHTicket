@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}ورك سكجول{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>ورك سكجول</h1><p>توزيع أعمال الميدان على الموظفين والشفتات</p></div></header>
+<form class="filters card" method="get">
+  <label>اليوم<input type="date" name="day" value="{{ day }}"></label>
+  <button type="submit">عرض</button>
+</form>
+{% if g.user.role in ("admin", "leader") %}
+<form method="post" class="card form-grid">
+  <label>التاريخ<input type="date" name="work_date" value="{{ day }}"></label>
+  <label>الموظف<select name="employee_id">{% for p in staff %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+  <label>الشفت<select name="shift_id">{% for s in shifts %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+  <label>التكت
+    <select name="ticket_id"><option value="">بدون تكت</option>{% for t in open_tickets %}<option value="{{ t.id }}">{{ t.code }} · {{ t.customer }}</option>{% endfor %}</select>
+  </label>
+  <label>المنطقة<input name="area"></label>
+  <label class="wide">المهمة<input name="task" required></label>
+  <button type="submit">إضافة للسكجول</button>
+</form>
+{% endif %}
+<section class="card">
+  <table>
+    <thead><tr><th>المهمة</th><th>الموظف</th><th>الشفت</th><th>المنطقة</th><th>التكت</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.task }}</td>
+        <td>{{ row.employee_name or "—" }}</td>
+        <td>{{ row.shift_name or "—" }}</td>
+        <td>{{ row.area or "—" }}</td>
+        <td>{% if row.ticket_id %}<a href="{{ url_for('ticket_view', ticket_id=row.ticket_id) }}">{{ row.ticket_code }}</a>{% else %}—{% endif %}</td>
+        <td>{{ work_statuses[row.status] }}</td>
+        <td>
+          <form method="post" action="{{ url_for('schedule_status', item_id=row.id) }}" class="inline">
+            <select name="status">{% for key, label in work_statuses.items() %}<option value="{{ key }}" {{ "selected" if row.status == key }}>{{ label }}</option>{% endfor %}</select>
+            <button type="submit">تحديث</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">لا يوجد عمل في هذا اليوم</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

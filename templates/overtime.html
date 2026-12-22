@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}الزمنيات{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>الزمنيات</h1><p>ساعات العمل الإضافي بعد الشفت</p></div></header>
+<form method="post" class="card form-grid">
+  <label>التاريخ<input type="date" name="work_date" value="{{ today }}"></label>
+  <label>الساعات<input name="hours" type="number" step="0.5" min="0.5" value="1"></label>
+  <label class="wide">السبب<input name="reason" required></label>
+  <button type="submit">إرسال الزمنيات</button>
+</form>
+<section class="card">
+  <table>
+    <thead><tr><th>الموظف</th><th>التاريخ</th><th>الساعات</th><th>السبب</th><th>الحالة</th><th>القرار</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.employee_name }}</td>
+        <td>{{ row.work_date }}</td>
+        <td>{{ row.hours }}</td>
+        <td>{{ row.reason }}</td>
+        <td><span class="pill {{ row.status }}">{{ decisions[row.status] }}</span></td>
+        <td>
+          {% if row.status == "pending" and g.user.role in ("admin", "leader") %}
+          <form method="post" action="{{ url_for('overtime_decide', item_id=row.id) }}" class="inline">
+            <button name="decision" value="approved">قبول</button>
+            <button name="decision" value="rejected" class="ghost">رفض</button>
+          </form>
+          {% else %}
+          {{ row.decider_name or "—" }}
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">لا توجد زمنيات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

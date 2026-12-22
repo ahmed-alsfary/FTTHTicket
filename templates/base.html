@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FTTH Ticket{% endblock %}</title>
+  <script>
+    (function () {
+      document.documentElement.lang = "ar";
+      document.documentElement.dir = "rtl";
+      var saved = localStorage.getItem("MGM_theme");
+      document.documentElement.setAttribute("data-theme", saved === "dark" ? "dark" : "light");
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  {% if g.user %}
+  <aside class="side">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="mark">FT</span>
+      <span class="label">
+        <strong>FTTH Ticket</strong>
+        <small>نظام تكتات الفايبر</small>
+      </span>
+    </a>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint == 'dashboard' }}" title="الداشبورد">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+        <span class="label">الداشبورد</span>
+      </a>
+      <a href="{{ url_for('tickets') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('ticket') }}" title="التكتات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg>
+        <span class="label">التكتات</span>
+      </a>
+      <a href="{{ url_for('olts') }}" class="{{ 'on' if request.endpoint in ('olts', 'olt_view') }}" title="OLT">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7V5h8v2M8 17v2h8v-2M9 12h6"/></svg>
+        <span class="label" dir="ltr">OLT</span>
+      </a>
+      <a href="{{ url_for('rings') }}" class="{{ 'on' if request.endpoint in ('rings', 'ring_view') }}" title="Ring">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+        <span class="label" dir="ltr">Ring</span>
+      </a>
+      <a href="{{ url_for('odfs') }}" class="{{ 'on' if request.endpoint in ('odfs', 'odf_view') }}" title="ODF">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4H5zM5 11h14v4H5zM5 17h14v2H5z"/></svg>
+        <span class="label" dir="ltr">ODF</span>
+      </a>
+      <a href="{{ url_for('fdts') }}" class="{{ 'on' if request.endpoint in ('fdts', 'fdt_view') }}" title="FDT">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M12 4v3"/></svg>
+        <span class="label" dir="ltr">FDT</span>
+      </a>
+      <a href="{{ url_for('fats') }}" class="{{ 'on' if request.endpoint == 'fats' }}" title="FAT">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7h8M7 12h10M9 17h6"/></svg>
+        <span class="label" dir="ltr">FAT</span>
+      </a>
+      <a href="{{ url_for('schedule') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('schedule') }}" title="ورك سكجول">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v3M17 3v3M4 9h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>
+        <span class="label">ورك سكجول</span>
+      </a>
+      <a href="{{ url_for('shifts') }}" class="{{ 'on' if request.endpoint == 'shifts' }}" title="الشفتات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16z"/></svg>
+        <span class="label">الشفتات</span>
+      </a>
+      <a href="{{ url_for('attendance') }}" class="{{ 'on' if request.endpoint == 'attendance' }}" title="البصمات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 20a6 6 0 0 1 12 0"/></svg>
+        <span class="label">البصمات</span>
+      </a>
+      <a href="{{ url_for('leaves') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('leave') }}" title="الإجازات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h8M8 12h8M8 17h5M6 3h12a2 2 0 0 1 2 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2z"/></svg>
+        <span class="label">الإجازات</span>
+      </a>
+      <a href="{{ url_for('overtime') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('overtime') }}" title="الزمنيات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5h4M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0zM12 3v2"/></svg>
+        <span class="label">الزمنيات</span>
+      </a>
+      <a href="{{ url_for('employees') }}" class="{{ 'on' if request.endpoint == 'employees' }}" title="الموظفون">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 19a5 5 0 0 1 5-4"/></svg>
+        <span class="label">الموظفون</span>
+      </a>
+      <a href="{{ url_for('departments') }}" class="{{ 'on' if request.endpoint == 'departments' }}" title="الأقسام">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg>
+        <span class="label">الأقسام</span>
+      </a>
+    </nav>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="top-title">
+        <button class="menu-btn" type="button" data-menu aria-label="القائمة">القائمة</button>
+        <div>
+          <strong>{% block top_title %}FTTH Ticket{% endblock %}</strong>
+          <small>{{ g.user.name }} · {{ roles[g.user.role] }}</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="ghost" data-theme-toggle>داكن</button>
+        <form method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="ghost">خروج</button>
+        </form>
+      </div>
+    </header>
+    <main>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <p class="flash {{ category }}">{{ message }}</p>
+        {% endfor %}
+      {% endwith %}
+      {% block body %}{% endblock %}
+    </main>
+  </div>
+  {% else %}
+    {% block login %}{% endblock %}
+  {% endif %}
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>

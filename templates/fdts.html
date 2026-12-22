@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}FDT{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>FDT</h1>
+    <p>FDT المستوردة من ملف التخطيط، مربوطة بـ Ring وFeeder tube وCore</p>
+  </div>
+  <a class="btn" href="{{ url_for('fats') }}">أعمدة FAT</a>
+</header>
+
+{% if g.user.role in ("admin", "leader") %}
+<form method="post" class="card form-grid">
+  <h2 class="wide">FDT جديد</h2>
+  <label>الرمز<input name="code" placeholder="FDT-KR-02" required></label>
+  <label>الاسم<input name="name" required></label>
+  <label>المنطقة<input name="area"></label>
+  <label>العنوان<input name="address"></label>
+  <label class="wide">ملاحظة<input name="note"></label>
+  <button type="submit">إضافة FDT</button>
+</form>
+{% endif %}
+
+<section class="card">
+  <table>
+    <thead><tr><th>FDT</th><th>Ring</th><th>Core</th><th>Feeder tube</th><th>OLT</th><th>Active</th><th>Backup</th><th>FAT</th></tr></thead>
+    <tbody>
+      {% for cabinet in cabinets %}
+      <tr>
+        <td><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a><small>{{ cabinet.name }}</small></td>
+        <td>{{ cabinet.ring_code or "—" }}</td>
+        <td>{% if cabinet.source == "layout" %}{{ cabinet.core_count }} · {{ cabinet.core_from }}–{{ cabinet.core_to }}{% else %}—{% endif %}</td>
+        <td>{{ cabinet.tube_names or "—" }}</td>
+        <td>{{ cabinet.olt_names or "—" }}</td>
+        <td>{{ cabinet.live_count if cabinet.source == "layout" else "—" }}</td>
+        <td>{{ cabinet.dark_count if cabinet.source == "layout" else "—" }}</td>
+        <td>{{ cabinet.pole_count }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">لا يوجد FDT</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

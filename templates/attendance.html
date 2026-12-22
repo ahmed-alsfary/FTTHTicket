@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}البصمات{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>بصمات الموظفين</h1><p>تسجيل دخول وخروج جهاز البصمة</p></div></header>
+<div class="split">
+  <form method="post" class="card stack">
+    <h2>تسجيل بصمة</h2>
+    <label>رقم البصمة<input name="pin" inputmode="numeric" required></label>
+    <label>النوع
+      <select name="direction"><option value="in">دخول</option><option value="out">خروج</option></select>
+    </label>
+    <button type="submit">تسجيل الآن</button>
+    <p class="hint">أرقام التجربة: 1002 نور، 1003 حسين، 1006 مصطفى</p>
+  </form>
+  <section class="card">
+    <form class="filters" method="get">
+      <label>اليوم<input type="date" name="day" value="{{ day }}"></label>
+      <button type="submit">عرض</button>
+    </form>
+    <h2>ملخص اليوم</h2>
+    <table>
+      <thead><tr><th>الموظف</th><th>البصمة</th><th>أول دخول</th><th>آخر خروج</th></tr></thead>
+      <tbody>
+        {% for row in summary %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td>{{ row.pin or "—" }}</td>
+          <td>{{ row.first_in or "—" }}</td>
+          <td>{{ row.last_out or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+<section class="card">
+  <h2>سجل البصمات</h2>
+  <table>
+    <thead><tr><th>الوقت</th><th>الموظف</th><th>الرقم</th><th>النوع</th><th>المصدر</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.punched_at }}</td>
+        <td>{{ row.employee_name }}</td>
+        <td>{{ row.pin }}</td>
+        <td>{{ "دخول" if row.direction == "in" else "خروج" }}</td>
+        <td>{{ row.note }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">لا توجد بصمات في هذا اليوم</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

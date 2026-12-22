@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ odf.code }}{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>{{ odf.code }}</h1>
+    <p>{{ odf.core_count }} Core · {{ odf.ring_names }} · {{ odf.olt_names }} · {{ odf.live_count }} Active · {{ odf.dark_count }} Backup</p>
+    <p>{{ odf.cassettes }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('odfs') }}">كل ODF</a>
+</header>
+
+<form class="filters" method="get">
+  <label>الحالة
+    <select name="status">
+      <option value="">الكل</option>
+      {% for key, label in fiber_statuses.items() %}
+      <option value="{{ key }}" {{ "selected" if status == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">تصفية</button>
+</form>
+
+<section class="card">
+  <h2>Core</h2>
+  {% include "fiber_table.html" %}
+</section>
+{% endblock %}

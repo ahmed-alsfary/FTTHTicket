@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}تكت جديد{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>تكت جديد</h1><p>فتح تكت مشترك فايبر</p></div></header>
+<form method="post" class="card form-grid">
+  <label>اسم المشترك<input name="customer" required></label>
+  <label>الهاتف<input name="phone"></label>
+  <label>المنطقة<input name="area"></label>
+  <label>FAT العمود
+    <select name="fat_id">
+      <option value="">—</option>
+      {% for pole in fats %}
+      <option value="{{ pole.id }}">{{ pole.code }} · {{ pole.fdt_code }} · {{ pole.area }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="wide">العنوان<input name="address"></label>
+  <label>النوع
+    <select name="kind">{% for key, label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  </label>
+  <label>الأولوية
+    <select name="priority">{% for key, label in priorities.items() %}<option value="{{ key }}" {{ "selected" if key == "normal" }}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <label>القسم
+    <select name="department_id"><option value="">—</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+  </label>
+  <label>التيم ليدر
+    <select name="leader_id"><option value="">—</option>{% for p in leaders %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+  </label>
+  <label>الموظف المسند
+    <select name="assignee_id"><option value="">—</option>{% for p in staff %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+  </label>
+  <label class="wide">الوصف<textarea name="description" rows="4"></textarea></label>
+  <button type="submit">حفظ التكت</button>
+</form>
+{% endblock %}

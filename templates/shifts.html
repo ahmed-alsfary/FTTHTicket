@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}الشفتات{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>شفتات الموظفين</h1><p>تعريف الشفت وتعيينه على يوم عمل</p></div></header>
+<form class="filters card" method="get">
+  <label>اليوم<input type="date" name="day" value="{{ day }}"></label>
+  <button type="submit">عرض</button>
+</form>
+<div class="split">
+  <section class="card">
+    <h2>الشفتات</h2>
+    <table>
+      <thead><tr><th>الشفت</th><th>من</th><th>إلى</th></tr></thead>
+      <tbody>{% for s in shifts %}<tr><td>{{ s.name }}</td><td>{{ s.start_time }}</td><td>{{ s.end_time }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% if g.user.role == "admin" %}
+    <form method="post" class="stack">
+      <input type="hidden" name="action" value="shift">
+      <input name="name" placeholder="اسم الشفت" required>
+      <input type="time" name="start_time" value="08:00">
+      <input type="time" name="end_time" value="16:00">
+      <button type="submit">إضافة شفت</button>
+    </form>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>تعيين شفت</h2>
+    {% if g.user.role in ("admin", "leader") %}
+    <form method="post" class="stack">
+      <input type="hidden" name="action" value="assign">
+      <select name="employee_id">{% for p in staff %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+      <select name="shift_id">{% for s in shifts %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+      <input type="date" name="work_date" value="{{ day }}">
+      <button type="submit">تعيين</button>
+    </form>
+    {% endif %}
+    <table>
+      <thead><tr><th>الموظف</th><th>الشفت</th><th>الوقت</th></tr></thead>
+      <tbody>
+        {% for row in assigned %}
+        <tr><td>{{ row.employee_name }}</td><td>{{ row.shift_name }}</td><td>{{ row.start_time }} – {{ row.end_time }}</td></tr>
+        {% else %}
+        <tr><td colspan="3">لا يوجد تعيين لهذا اليوم</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

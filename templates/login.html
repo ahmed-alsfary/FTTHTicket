@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}دخول FTTH Ticket{% endblock %}
+{% block login %}
+<section class="login">
+  <form method="post" class="card login-card">
+    <div class="login-top">
+      <div class="brand">
+        <span class="mark">FT</span>
+        <span class="label">
+          <strong>FTTH Ticket</strong>
+          <small>شركة الفايبر إلى المنزل</small>
+        </span>
+      </div>
+      <button type="button" class="ghost" data-theme-toggle>داكن</button>
+    </div>
+    <h1>تسجيل الدخول</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="flash {{ category }}">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+    <label>اسم المستخدم<input name="username" autocomplete="username" required></label>
+    <label>كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="btn-primary">دخول</button>
+    <p class="hint">الدخول: admin · كلمة المرور ftth123</p>
+  </form>
+</section>
+{% endblock %}

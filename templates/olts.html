@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}OLT{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>أجهزة OLT</h1>
+    <p>أجهزة OLT حسب ملف التخطيط: Board وPort وActive وBackup</p>
+  </div>
+</header>
+
+{% if g.user.role in ("admin", "leader") %}
+<form method="post" class="card form-grid">
+  <h2 class="wide">OLT جديد</h2>
+  <label>رمز OLT<input name="code" placeholder="OLT05" required></label>
+  <label>الاسم<input name="name" required></label>
+  <label>المنطقة<input name="area"></label>
+  <label class="wide">ملاحظة<input name="note"></label>
+  <button type="submit">إضافة OLT</button>
+</form>
+{% endif %}
+
+<section class="card">
+  <table>
+    <thead><tr><th>OLT</th><th>Board</th><th>Port</th><th>Active</th><th>Backup</th><th>Ring</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('olt_view', olt_id=row.id) }}">{{ row.code }}</a><small>{{ row.name }}</small></td>
+        <td>{{ row.board_count }}</td>
+        <td>{{ row.port_count }}</td>
+        <td>{{ row.live_count }}</td>
+        <td>{{ row.dark_count }}</td>
+        <td>{{ row.ring_names or "—" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">لا توجد أجهزة OLT</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

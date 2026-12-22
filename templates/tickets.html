@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}التكتات{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>التكتات</h1>
+    <p>تكتات التركيب والصيانة وانقطاع الفايبر</p>
+  </div>
+  <a class="btn" href="{{ url_for('ticket_new') }}">تكت جديد</a>
+</header>
+<form class="filters card" method="get">
+  <input name="q" value="{{ q }}" placeholder="بحث بالرقم أو المشترك أو المنطقة أو FAT">
+  <select name="status">
+    <option value="">كل الحالات</option>
+    {% for key, label in statuses.items() %}
+    <option value="{{ key }}" {{ "selected" if status == key }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="kind">
+    <option value="">كل الأنواع</option>
+    {% for key, label in kinds.items() %}
+    <option value="{{ key }}" {{ "selected" if kind == key }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">تصفية</button>
+</form>
+<section class="card">
+  <table>
+    <thead>
+      <tr><th>الرقم</th><th>المشترك</th><th>النوع</th><th>الأولوية</th><th>القسم</th><th>التيم ليدر</th><th>المسند</th><th>الحالة</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('ticket_view', ticket_id=row.id) }}">{{ row.code }}</a></td>
+        <td>{{ row.customer }}<small>{{ row.area }} · {{ row.fat }}</small></td>
+        <td>{{ kinds[row.kind] }}</td>
+        <td>{{ priorities[row.priority] }}</td>
+        <td>{{ row.department_name or "—" }}</td>
+        <td>{{ row.leader_name or "—" }}</td>
+        <td>{{ row.assignee_name or "—" }}</td>
+        <td><span class="pill {{ row.status }}">{{ statuses[row.status] }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">لا توجد تكتات مطابقة</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

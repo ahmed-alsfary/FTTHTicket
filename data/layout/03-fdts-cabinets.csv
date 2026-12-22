@@ -1,0 +1,45 @@
+﻿الرنك,الكابينة_FDT,الأنوية,Core_من,Core_إلى,التيوبات,عدد_التيوبات,Splitters,ODF,OLT,Boards,حية,داكنة,نسبة_الحية_%
+ring 1,FDT 01,12,181,192,Tube 16,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 4,12,0,100.0
+ring 1,FDT 02,12,169,180,Tube 15,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 3,12,0,100.0
+ring 1,FDT 03,12,157,168,Tube 14,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 2 | Board 3,12,0,100.0
+ring 1,FDT 04,12,145,156,Tube 13,1,S1 | S10 | S11 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 1 | Board 2,11,1,91.7
+ring 1,FDT 05,12,133,144,Tube 12,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT02,Board 1,12,0,100.0
+ring 1,FDT 06,12,121,132,Tube 11,1,S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01 | OLT02,Board 1 | Board 8,9,3,75.0
+ring 1,FDT 07,12,109,120,Tube 10,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 7 | Board 8,12,0,100.0
+ring 1,FDT 08,12,97,108,Tube 9,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 7,12,0,100.0
+ring 1,FDT 09,17,73,89,Tube 7 | Tube 8,2,S1 | S10 | S11 | S12 | S13 | S14 | S15 | S16 | S17 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 5 | Board 6,17,0,100.0
+ring 1,FDT09 FREE,7,90,96,Tube 8,1,,ODF 01,OLT01,Board 6,0,7,0.0
+ring 1,FDT 10,12,61,72,Tube 6,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 4 | Board 5,12,0,100.0
+ring 1,FDT 11,12,49,60,Tube 5,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 4,12,0,100.0
+ring 1,FDT 12,12,37,48,Tube 4,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 3,12,0,100.0
+ring 1,FDT 13,12,25,36,Tube 3,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 2 | Board 3,12,0,100.0
+ring 1,FDT 14,12,13,24,Tube 2,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 1 | Board 2,12,0,100.0
+ring 1,FDT 15,12,1,12,Tube 1,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 01,OLT01,Board 1,12,0,100.0
+ring 1,FDT 25,12,193,204,Tube 17,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 4 | Board 5,12,0,100.0
+ring 1,FDT 26,12,205,216,Tube 18,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 5 | Board 6,12,0,100.0
+ring 1,FDT 27,12,217,228,Tube 19,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 6,12,0,100.0
+ring 1,FDT 28,12,229,240,Tube 20,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 7,12,0,100.0
+ring 1,FDT 29,12,241,252,Tube 21,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02,Board 7 | Board 8,12,0,100.0
+ring 1,FDT 30,12,253,264,Tube 22,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT02 | OLT03,Board 1 | Board 8,12,0,100.0
+ring 1,FDT 31,12,265,276,Tube 23,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 02,OLT03,Board 1,12,0,100.0
+ring 1,FDT43,12,277,288,Tube 24,1,S1 | S2 | S3 | S4 | S5 | S6 | S7,ODF 02,OLT03,Board 1,0,12,0.0
+ring 2,FDT 16,12,1,12,Tube 1,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 2,12,0,100.0
+ring 2,FDT 17,12,13,24,Tube 2,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 2 | Board 3,12,0,100.0
+ring 2,FDT 18,12,25,36,Tube 3,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 3 | Board 4,12,0,100.0
+ring 2,FDT 19,12,37,48,Tube 4,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 4,12,0,100.0
+ring 2,FDT 20,12,49,60,Tube 5,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 5,12,0,100.0
+ring 2,FDT 21,12,61,72,Tube 6,1,S1 | S2 | S3 | S4 | S5 | S6 | S7,ODF 03,OLT03,Board 5 | Board 6,12,0,100.0
+ring 2,FDT 22,12,73,84,Tube 7,1,S10 | S11 | S12 | S13 | S14 | S15 | S16 | S17 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 6 | Board 7,12,0,100.0
+ring 2,FDT 23,12,85,96,Tube 8,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03,OLT03,Board 7,12,0,100.0
+ring 2,FDT 24,192,97,288,Tube 9 | Tube 10 | Tube 11 | Tube 12 | Tube 13 | Tube 14 | Tube 15 | Tube 16 | Tube 17 | Tube 18 | Tube 19 | Tube 20 | Tube 21 | Tube 22 | Tube 23 | Tube 24,16,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 03 | ODF 04,OLT03,Board 8,13,179,6.8
+ring 3,FDT 32,12,1,12,Tube 1,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT03 | OLT04,Board 0 | Board 8,12,0,100.0
+ring 3,FDT 33,168,121,288,Tube 11 | Tube 12 | Tube 13 | Tube 14 | Tube 15 | Tube 16 | Tube 17 | Tube 18 | Tube 19 | Tube 20 | Tube 21 | Tube 22 | Tube 23 | Tube 24,14,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05 | ODF 06,OLT04,Board 7 | Board 8,27,141,16.1
+ring 3,FDT 34,12,109,120,Tube 10,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 6 | Board 7,12,0,100.0
+ring 3,FDT 35,12,97,108,Tube 9,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 5 | Board 6,12,0,100.0
+ring 3,FDT 36,12,85,96,Tube 8,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 5,12,0,100.0
+ring 3,FDT 37,12,73,84,Tube 7,1,S10 | S11 | S12 | S13 | S14 | S15 | S16 | S17 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 4 | Board 5,12,0,100.0
+ring 3,FDT 38,12,61,72,Tube 6,1,S1 | S2 | S3 | S4 | S5 | S6 | S7,ODF 05,OLT04,Board 3 | Board 4,12,0,100.0
+ring 3,FDT 39,12,49,60,Tube 5,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 2 | Board 3,12,0,100.0
+ring 3,FDT 40,12,37,48,Tube 4,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 2,12,0,100.0
+ring 3,FDT 41,12,25,36,Tube 3,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 1 | Board 2,12,0,100.0
+ring 3,FDT 42,12,13,24,Tube 2,1,S1 | S10 | S11 | S12 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9,ODF 05,OLT04,Board 0 | Board 1,12,0,100.0

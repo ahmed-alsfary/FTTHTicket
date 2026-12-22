@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}الداشبورد{% endblock %}
+{% block top_title %}لوحة المتابعة{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>لوحة المتابعة</h1>
+    <p>
+      {% if layout %}{{ layout.get("العنوان", "تخطيط الشبكة") }} · {{ layout.get("المصدر", "") }} · {% endif %}
+      {{ today }}
+    </p>
+  </div>
+  <a class="btn" href="{{ url_for('ticket_new') }}">تكت جديد</a>
+</header>
+
+{% if rings %}
+<section class="dash-kpis">
+  <article>
+    <span>Core</span>
+    <strong>{{ network.cores }}</strong>
+    <small>{{ network.rings }} Ring · {{ network.fdts }} FDT</small>
+  </article>
+  <article class="ok">
+    <span>Active</span>
+    <strong>{{ network.live }}</strong>
+    <small>{{ network.live_pct }}% عليها Gpon active</small>
+  </article>
+  <article class="bad">
+    <span>Backup</span>
+    <strong>{{ network.dark }}</strong>
+    <small>بدون Gpon وبدون OLT Port</small>
+  </article>
+  <article>
+    <span>OLT</span>
+    <strong>{{ network.olts }}</strong>
+    <small>{{ network.odfs }} ODF</small>
+  </article>
+</section>
+
+<section class="dash-section">
+  <div class="dash-section-head">
+    <h2>حالة Ring</h2>
+    <a href="{{ url_for('rings') }}">كل Ring</a>
+  </div>
+  <div class="ring-grid">
+    {% for ring in rings %}
+    <a class="ring-card" href="{{ url_for('ring_view', ring_id=ring.id) }}">
+      {% include "color_strip.html" %}
+      <div class="ring-card-body">
+        <div class="ring-card-top">
+          <strong dir="ltr">Ring {{ ring.code.split()[-1] }}</strong>
+          <span class="pill {{ 'live' if ring.live_pct >= 80 else 'dark' if ring.live_pct < 50 else 'pending' }}">{{ ring.live_pct }}%</span>
+        </div>
+        <p>{{ ring.core_count }} Core · {{ ring.tube_count }} Feeder tube · {{ ring.fdt_count }} FDT</p>
+        <div class="meter" aria-hidden="true">
+          <span style="width: {{ ring.live_pct }}%"></span>
+        </div>
+        <div class="ring-card-foot">
+          <span>{{ ring.live_count }} Active</span>
+          <span>{{ ring.dark_count }} Backup</span>
+        </div>
+        <small>{{ ring.olt_names }} · {{ ring.odf_names }}</small>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="split">
+  <section class="card">
+    <div class="dash-section-head">
+      <h2>أجهزة OLT</h2>
+      <a href="{{ url_for('olts') }}">التفاصيل</a>
+    </div>
+    <table>
+      <thead><tr><th>OLT</th><th>Board</th><th>Port</th><th>Active</th><th>Backup</th><th>النسبة</th></tr></thead>
+      <tbody>
+        {% for olt in olts %}
+        {% set pct = ((olt.live_count / olt.port_count) * 100)|round(1) if olt.port_count else 0 %}
+        <tr>
+          <td><a href="{{ url_for('olt_view', olt_id=olt.id) }}">{{ olt.code }}</a></td>
+          <td>{{ olt.board_count }}</td>
+          <td>{{ olt.port_count }}</td>
+          <td>{{ olt.live_count }}</td>
+          <td>{{ olt.dark_count }}</td>
+          <td>
+            <div class="meter compact"><span style="width: {{ pct }}%"></span></div>
+            <small>{{ pct }}%</small>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <div class="dash-section-head">
+      <h2>ODF</h2>
+      <a href="{{ url_for('odfs') }}">التفاصيل</a>
+    </div>
+    <table>
+      <thead><tr><th>ODF</th><th>Ring</th><th>Active</th><th>Backup</th></tr></thead>
+      <tbody>
+        {% for odf in odfs %}
+        <tr>
+          <td><a href="{{ url_for('odf_view', odf_id=odf.id) }}">{{ odf.code }}</a></td>
+          <td>{{ odf.ring_names }}</td>
+          <td>{{ odf.live_count }}</td>
+          <td>{{ odf.dark_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="card dash-block">
+  <div class="dash-section-head">
+    <h2>FDT فيها Core Backup</h2>
+    <a href="{{ url_for('fdts') }}">كل FDT</a>
+  </div>
+  <table>
+    <thead><tr><th>FDT</th><th>Ring</th><th>Core</th><th>Active</th><th>Backup</th><th>نسبة Active</th><th>OLT</th></tr></thead>
+    <tbody>
+      {% for cabinet in attention %}
+      <tr>
+        <td><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a></td>
+        <td>{{ cabinet.ring_code }}</td>
+        <td>{{ cabinet.core_count }}</td>
+        <td>{{ cabinet.live_count }}</td>
+        <td>{{ cabinet.dark_count }}</td>
+        <td>{{ cabinet.live_pct }}%</td>
+        <td>{{ cabinet.olt_names }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">كل FDT حالتها Active</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="dash-section">
+  <div class="dash-section-head">
+    <h2>التشغيل اليومي</h2>
+    <span>{{ today }}</span>
+  </div>
+  <section class="stats ops-stats">
+    <article><span>تكتات مفتوحة</span><strong>{{ open_tickets }}</strong></article>
+    <article><span>حضور اليوم</span><strong>{{ present }}</strong></article>
+    <article><span>شفت اليوم</span><strong>{{ scheduled }}</strong></article>
+    <article><span>إجازات معلّقة</span><strong>{{ pending_leaves }}</strong></article>
+    <article><span>زمنيات معلّقة</span><strong>{{ pending_overtime }}</strong></article>
+  </section>
+</section>
+
+<div class="split">
+  <section class="card">
+    <div class="dash-section-head">
+      <h2>آخر التكتات</h2>
+      <a href="{{ url_for('tickets') }}">كل التكتات</a>
+    </div>
+    <table>
+      <thead><tr><th>الرقم</th><th>المشترك</th><th>المنطقة</th><th>الحالة</th><th>المسند</th></tr></thead>
+      <tbody>
+        {% for row in latest %}
+        <tr>
+          <td><a href="{{ url_for('ticket_view', ticket_id=row.id) }}">{{ row.code }}</a></td>
+          <td>{{ row.customer }}</td>
+          <td>{{ row.area }}</td>
+          <td><span class="pill {{ row.status }}">{{ statuses[row.status] }}</span></td>
+          <td>{{ row.assignee_name or "—" }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">لا توجد تكتات حالياً</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card">
+    <div class="dash-section-head">
+      <h2>عمل اليوم</h2>
+      <a href="{{ url_for('schedule') }}">السكجول</a>
+    </div>
+    <ul class="plain">
+      {% for item in works %}
+      <li>
+        <strong>{{ item.task }}</strong>
+        <span>{{ item.employee_name or "—" }} · {{ item.shift_name or "بدون شفت" }} · {{ work_statuses[item.status] }}</span>
+      </li>
+      {% else %}
+      <li>لا يوجد عمل مجدول لليوم</li>
+      {% endfor %}
+    </ul>
+    {% if by_dept %}
+    <h2>تكتات مفتوحة حسب القسم</h2>
+    <ul class="bars">
+      {% for row in by_dept %}
+      <li><span>{{ row.name }}</span><b>{{ row.n }}</b></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

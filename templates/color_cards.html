@@ -1,0 +1,10 @@
+<div class="color-cards">
+  {% for color in colors %}
+  <article class="color-card {{ 'light' if color.color_en in ('White', 'Yellow', 'Aqua', 'Rose', 'Orange') else 'dark' }}" style="background: {{ fiber_colors.get(color.color_en, '#94a3b8') }}">
+    <strong>{{ color.position }}</strong>
+    <span>{{ color.color_ar }}</span>
+    <small>{{ color.color_en }}</small>
+    <em>{{ color.fiber_name }} · {{ color.tube_pair }}</em>
+  </article>
+  {% endfor %}
+</div>

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ cabinet.code }}{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>{{ cabinet.code }}</h1>
+    <p>{{ cabinet.name }} · {{ cabinet.area or "بدون منطقة" }} · {{ cabinet.address or "بدون عنوان" }}</p>
+    {% if cabinet.source == "layout" %}
+    <p>
+      التغذية:
+      {% if ring %}<a href="{{ url_for('ring_view', ring_id=ring.id) }}">{{ cabinet.ring_code }}</a>{% else %}{{ cabinet.ring_code }}{% endif %}
+      · {{ cabinet.tube_names }}
+      · Core {{ cabinet.core_from }}–{{ cabinet.core_to }}
+      · {{ cabinet.odf_names }}
+      · {{ cabinet.olt_names }}
+      · {{ cabinet.board_names }}
+    </p>
+    <p>{{ cabinet.live_count }} Active · {{ cabinet.dark_count }} Backup · {{ cabinet.live_pct }}% · Splitter: {{ cabinet.splitters or "—" }}</p>
+    {% endif %}
+  </div>
+  <a class="btn" href="{{ url_for('fdts') }}">كل FDT</a>
+</header>
+
+{% if cabinet.source == "layout" %}
+<section class="card">
+  <h2>Core الخاصة بـ FDT</h2>
+  {% include "fiber_table.html" %}
+</section>
+{% else %}
+<section class="card">
+  <h2>بورتات المين · 12</h2>
+  <div class="ports">
+    {% for port in main_ports %}
+    <article class="port main {{ port.status }}">
+      <strong>مين {{ port.port_no }}</strong>
+      <span>{{ port_statuses[port.status] }}</span>
+      <small>{{ port.fat_code or "—" }}</small>
+      {% if g.user.role in ("admin", "leader") %}
+      <form method="post" class="stack">
+        <input type="hidden" name="port_id" value="{{ port.id }}">
+        <select name="status">{% for key, label in port_statuses.items() %}<option value="{{ key }}" {{ "selected" if port.status == key }}>{{ label }}</option>{% endfor %}</select>
+        <select name="fat_id">
+          <option value="">بدون عمود</option>
+          {% for pole in poles %}<option value="{{ pole.id }}" {{ "selected" if port.fat_id == pole.id }}>{{ pole.code }}</option>{% endfor %}
+        </select>
+        <button type="submit">حفظ</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2>بورتات الباك اب · 12</h2>
+  <div class="ports">
+    {% for port in backup_ports %}
+    <article class="port backup {{ port.status }}">
+      <strong>باك اب {{ port.port_no }}</strong>
+      <span>{{ port_statuses[port.status] }}</span>
+      <small>{{ port.fat_code or "—" }}</small>
+      {% if g.user.role in ("admin", "leader") %}
+      <form method="post" class="stack">
+        <input type="hidden" name="port_id" value="{{ port.id }}">
+        <select name="status">{% for key, label in port_statuses.items() %}<option value="{{ key }}" {{ "selected" if port.status == key }}>{{ label }}</option>{% endfor %}</select>
+        <select name="fat_id">
+          <option value="">بدون عمود</option>
+          {% for pole in poles %}<option value="{{ pole.id }}" {{ "selected" if port.fat_id == pole.id }}>{{ pole.code }}</option>{% endfor %}
+        </select>
+        <button type="submit">حفظ</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>FAT على هذا FDT</h2>
+  <table>
+    <thead><tr><th>FAT</th><th>المنطقة</th><th>البورت</th></tr></thead>
+    <tbody>
+      {% for pole in poles %}
+      <tr>
+        <td>{{ pole.code }}<small>{{ pole.name }}</small></td>
+        <td>{{ pole.area or "—" }}</td>
+        <td>{% if pole.port_no %}{{ port_lanes[pole.lane] }} {{ pole.port_no }}{% else %}غير مربوط{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">لا يوجد FAT على هذا FDT</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

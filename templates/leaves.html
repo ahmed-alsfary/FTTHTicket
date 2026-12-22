@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}الإجازات{% endblock %}
+{% block body %}
+<header class="page-head"><div><h1>الإجازات</h1><p>طلب الإجازة واعتماد التيم ليدر</p></div></header>
+<form method="post" class="card form-grid">
+  <label>النوع<select name="kind">{% for key, label in leave_kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+  <label>من<input type="date" name="date_from" value="{{ today }}"></label>
+  <label>إلى<input type="date" name="date_to" value="{{ today }}"></label>
+  <label class="wide">السبب<input name="reason"></label>
+  <button type="submit">إرسال الطلب</button>
+</form>
+<section class="card">
+  <table>
+    <thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th>السبب</th><th>الحالة</th><th>القرار</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.employee_name }}</td>
+        <td>{{ leave_kinds[row.kind] }}</td>
+        <td>{{ row.date_from }}</td>
+        <td>{{ row.date_to }}</td>
+        <td>{{ row.reason }}</td>
+        <td><span class="pill {{ row.status }}">{{ decisions[row.status] }}</span></td>
+        <td>
+          {% if row.status == "pending" and g.user.role in ("admin", "leader") %}
+          <form method="post" action="{{ url_for('leave_decide', leave_id=row.id) }}" class="inline">
+            <button name="decision" value="approved">قبول</button>
+            <button name="decision" value="rejected" class="ghost">رفض</button>
+          </form>
+          {% else %}
+          {{ row.decider_name or "—" }}
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">لا توجد إجازات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

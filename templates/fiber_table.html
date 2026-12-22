@@ -1,0 +1,35 @@
+<table class="fiber-table">
+  <thead>
+    <tr>
+      <th>Ring NO.</th><th>Core NO.</th><th>Feeder tube</th><th>144 Feeder Core</th><th>FDT NO.</th><th>FDT Port</th><th>splitter NO.</th>
+      <th>ODF No.</th><th>ODF Cassette NO.</th><th>ODFCassette port</th><th>OLT</th><th>OLT Board</th><th>OLT Port</th>
+      <th>Patch cord Active</th><th>Patch cord protection</th><th>Gpon active</th><th>Gpon protection</th><th>الحالة</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for fiber in fibers %}
+    <tr>
+      <td>{{ fiber.ring_code }}</td>
+      <td>{{ fiber.core_no }}</td>
+      <td><span class="swatch" style="background: {{ fiber_colors.get(fiber.tube_color_en, '#94a3b8') }}"></span> {{ fiber.tube_name }}<small>{{ fiber.tube_color_ar }} · {{ fiber.tube_color_en }}</small></td>
+      <td><span class="swatch" style="background: {{ fiber_colors.get(fiber.fiber_color_en, '#94a3b8') }}"></span> {{ fiber.fiber_name }}<small>{{ fiber.fiber_color_ar }} · {{ fiber.fiber_color_en }}</small></td>
+      <td>{% if fiber.fdt_id %}<a href="{{ url_for('fdt_view', fdt_id=fiber.fdt_id) }}">{{ fiber.fdt_name }}</a>{% else %}{{ fiber.fdt_name or "—" }}{% endif %}</td>
+      <td>{{ fiber.fdt_port or "—" }}</td>
+      <td>{{ fiber.splitter or "—" }}</td>
+      <td>{% if fiber.odf_id %}<a href="{{ url_for('odf_view', odf_id=fiber.odf_id) }}">{{ fiber.odf_code }}</a>{% else %}{{ fiber.odf_code or "—" }}{% endif %}</td>
+      <td>{{ fiber.cassette or "—" }}</td>
+      <td>{{ fiber.odf_port or "—" }}</td>
+      <td>{% if fiber.olt_id %}<a href="{{ url_for('olt_view', olt_id=fiber.olt_id) }}">{{ fiber.olt_code }}</a>{% else %}{{ fiber.olt_code or "—" }}{% endif %}</td>
+      <td>{{ fiber.board or "—" }}</td>
+      <td>{{ fiber.olt_port if fiber.olt_port != "" else "—" }}</td>
+      <td>{{ fiber.patch_active or "—" }}</td>
+      <td>{{ fiber.patch_protection or "—" }}</td>
+      <td>{{ fiber.gpon_a or "—" }}</td>
+      <td>{{ fiber.gpon_p or "—" }}</td>
+      <td><span class="pill {{ fiber.status|lower }}">{{ fiber_statuses.get(fiber.status, fiber.status) }}</span></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="18">لا يوجد Core</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

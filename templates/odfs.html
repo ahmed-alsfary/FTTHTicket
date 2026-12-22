@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}ODF{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>ODF</h1>
+    <p>ست ODF، كل واحدة 144 Core و12 Cassette</p>
+  </div>
+</header>
+
+<section class="card">
+  <table>
+    <thead><tr><th>ODF</th><th>Core</th><th>Ring</th><th>OLT</th><th>Active</th><th>Backup</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('odf_view', odf_id=row.id) }}">{{ row.code }}</a><small>{{ row.fdt_names }}</small></td>
+        <td>{{ row.core_count }}</td>
+        <td>{{ row.ring_names }}</td>
+        <td>{{ row.olt_names }}</td>
+        <td>{{ row.live_count }}</td>
+        <td>{{ row.dark_count }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">لا توجد لوحات ODF</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

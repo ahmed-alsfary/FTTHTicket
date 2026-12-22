@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ ring.code }}{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>{{ ring.code }}</h1>
+    <p>{{ ring.core_count }} Core · {{ ring.tube_count }} Feeder tube · 12 Fiber لكل tube · {{ ring.live_count }} Active · {{ ring.dark_count }} Backup · {{ ring.live_pct }}%</p>
+    <p>{{ ring.odf_names }} · {{ ring.olt_names }}</p>
+  </div>
+    <a class="btn" href="{{ url_for('rings') }}">كل Ring</a>
+</header>
+
+<section class="card">
+  <h2>ألوان الرنك الكاملة</h2>
+  {% include "color_cards.html" %}
+</section>
+  <a class="btn" href="{{ url_for('rings') }}">كل Ring</a>
+</header>
+
+<section class="card">
+  <h2>Feeder tube</h2>
+  <table>
+    <thead><tr><th>Feeder tube</th><th>اللون</th><th>Core</th><th>FDT</th><th>ODF</th><th>OLT</th><th>Active</th><th>Backup</th></tr></thead>
+    <tbody>
+      {% for tube_row in tubes %}
+      <tr>
+        <td><a href="{{ url_for('ring_view', ring_id=ring.id, tube=tube_row.tube_no) }}">{{ tube_row.tube_name }}</a></td>
+        <td><span class="swatch" style="background: {{ fiber_colors.get(tube_row.color_en, '#94a3b8') }}"></span> {{ tube_row.color_ar }} · {{ tube_row.color_en }}</td>
+        <td>{{ tube_row.core_from }} – {{ tube_row.core_to }}</td>
+        <td>{{ tube_row.fdt_names }}</td>
+        <td>{{ tube_row.odf_code }}</td>
+        <td>{{ tube_row.olt_names }}</td>
+        <td>{{ tube_row.live_count }}</td>
+        <td>{{ tube_row.dark_count }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<form class="filters" method="get">
+  <label>Feeder tube
+    <select name="tube">
+      <option value="">كل Feeder tube</option>
+      {% for tube_row in tubes %}
+      <option value="{{ tube_row.tube_no }}" {{ "selected" if tube == tube_row.tube_no|string }}>{{ tube_row.tube_name }} · {{ tube_row.color_ar }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>الحالة
+    <select name="status">
+      <option value="">الكل</option>
+      {% for key, label in fiber_statuses.items() %}
+      <option value="{{ key }}" {{ "selected" if status == key }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">تصفية</button>
+</form>
+
+<section class="card">
+  <h2>Core</h2>
+  {% include "fiber_table.html" %}
+</section>
+{% endblock %}

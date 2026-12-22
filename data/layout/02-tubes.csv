@@ -1,0 +1,73 @@
+﻿الرنك,التيوب,رقم_التيوب,لون_التيوب_EN,لون_التيوب_AR,الشعرايات,Core_من,Core_إلى,الكابينات_FDT,عدد_FDT,ODF,OLT,حية,داكنة
+ring 1,Tube 1,1,Blue,أزرق,12,1,12,FDT 15,1,ODF 01,OLT01,12,0
+ring 1,Tube 2,2,Orange,برتقالي,12,13,24,FDT 14,1,ODF 01,OLT01,12,0
+ring 1,Tube 3,3,Green,أخضر,12,25,36,FDT 13,1,ODF 01,OLT01,12,0
+ring 1,Tube 4,4,Brown,بني,12,37,48,FDT 12,1,ODF 01,OLT01,12,0
+ring 1,Tube 5,5,Slate,رمادي,12,49,60,FDT 11,1,ODF 01,OLT01,12,0
+ring 1,Tube 6,6,White,أبيض,12,61,72,FDT 10,1,ODF 01,OLT01,12,0
+ring 1,Tube 7,7,Red,أحمر,12,73,84,FDT 09,1,ODF 01,OLT01,12,0
+ring 1,Tube 8,8,Black,أسود,12,85,96,FDT 09 | FDT09 FREE,2,ODF 01,OLT01,5,7
+ring 1,Tube 9,9,Yellow,أصفر,12,97,108,FDT 08,1,ODF 01,OLT01,12,0
+ring 1,Tube 10,10,Violet,بنفسجي,12,109,120,FDT 07,1,ODF 01,OLT01,12,0
+ring 1,Tube 11,11,Rose,وردي,12,121,132,FDT 06,1,ODF 01,OLT01 | OLT02,9,3
+ring 1,Tube 12,12,Aqua,سماوي,12,133,144,FDT 05,1,ODF 01,OLT02,12,0
+ring 1,Tube 13,13,Blue,أزرق,12,145,156,FDT 04,1,ODF 02,OLT02,11,1
+ring 1,Tube 14,14,Orange,برتقالي,12,157,168,FDT 03,1,ODF 02,OLT02,12,0
+ring 1,Tube 15,15,Green,أخضر,12,169,180,FDT 02,1,ODF 02,OLT02,12,0
+ring 1,Tube 16,16,Brown,بني,12,181,192,FDT 01,1,ODF 02,OLT02,12,0
+ring 1,Tube 17,17,Slate,رمادي,12,193,204,FDT 25,1,ODF 02,OLT02,12,0
+ring 1,Tube 18,18,White,أبيض,12,205,216,FDT 26,1,ODF 02,OLT02,12,0
+ring 1,Tube 19,19,Red,أحمر,12,217,228,FDT 27,1,ODF 02,OLT02,12,0
+ring 1,Tube 20,20,Black,أسود,12,229,240,FDT 28,1,ODF 02,OLT02,12,0
+ring 1,Tube 21,21,Yellow,أصفر,12,241,252,FDT 29,1,ODF 02,OLT02,12,0
+ring 1,Tube 22,22,Violet,بنفسجي,12,253,264,FDT 30,1,ODF 02,OLT02 | OLT03,12,0
+ring 1,Tube 23,23,Rose,وردي,12,265,276,FDT 31,1,ODF 02,OLT03,12,0
+ring 1,Tube 24,24,Aqua,سماوي,12,277,288,FDT43,1,ODF 02,OLT03,0,12
+ring 2,Tube 1,1,Blue,أزرق,12,1,12,FDT 16,1,ODF 03,OLT03,12,0
+ring 2,Tube 2,2,Orange,برتقالي,12,13,24,FDT 17,1,ODF 03,OLT03,12,0
+ring 2,Tube 3,3,Green,أخضر,12,25,36,FDT 18,1,ODF 03,OLT03,12,0
+ring 2,Tube 4,4,Brown,بني,12,37,48,FDT 19,1,ODF 03,OLT03,12,0
+ring 2,Tube 5,5,Slate,رمادي,12,49,60,FDT 20,1,ODF 03,OLT03,12,0
+ring 2,Tube 6,6,White,أبيض,12,61,72,FDT 21,1,ODF 03,OLT03,12,0
+ring 2,Tube 7,7,Red,أحمر,12,73,84,FDT 22,1,ODF 03,OLT03,12,0
+ring 2,Tube 8,8,Black,أسود,12,85,96,FDT 23,1,ODF 03,OLT03,12,0
+ring 2,Tube 9,9,Yellow,أصفر,12,97,108,FDT 24,1,ODF 03,OLT03,12,0
+ring 2,Tube 10,10,Violet,بنفسجي,12,109,120,FDT 24,1,ODF 03,OLT03,1,11
+ring 2,Tube 11,11,Rose,وردي,12,121,132,FDT 24,1,ODF 03,OLT03,0,12
+ring 2,Tube 12,12,Aqua,سماوي,12,133,144,FDT 24,1,ODF 03,OLT03,0,12
+ring 2,Tube 13,13,Blue,أزرق,12,145,156,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 14,14,Orange,برتقالي,12,157,168,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 15,15,Green,أخضر,12,169,180,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 16,16,Brown,بني,12,181,192,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 17,17,Slate,رمادي,12,193,204,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 18,18,White,أبيض,12,205,216,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 19,19,Red,أحمر,12,217,228,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 20,20,Black,أسود,12,229,240,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 21,21,Yellow,أصفر,12,241,252,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 22,22,Violet,بنفسجي,12,253,264,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 23,23,Rose,وردي,12,265,276,FDT 24,1,ODF 04,OLT03,0,12
+ring 2,Tube 24,24,Aqua,سماوي,12,277,288,FDT 24,1,ODF 04,OLT03,0,12
+ring 3,Tube 1,1,Blue,أزرق,12,1,12,FDT 32,1,ODF 05,OLT03 | OLT04,12,0
+ring 3,Tube 2,2,Orange,برتقالي,12,13,24,FDT 42,1,ODF 05,OLT04,12,0
+ring 3,Tube 3,3,Green,أخضر,12,25,36,FDT 41,1,ODF 05,OLT04,12,0
+ring 3,Tube 4,4,Brown,بني,12,37,48,FDT 40,1,ODF 05,OLT04,12,0
+ring 3,Tube 5,5,Slate,رمادي,12,49,60,FDT 39,1,ODF 05,OLT04,12,0
+ring 3,Tube 6,6,White,أبيض,12,61,72,FDT 38,1,ODF 05,OLT04,12,0
+ring 3,Tube 7,7,Red,أحمر,12,73,84,FDT 37,1,ODF 05,OLT04,12,0
+ring 3,Tube 8,8,Black,أسود,12,85,96,FDT 36,1,ODF 05,OLT04,12,0
+ring 3,Tube 9,9,Yellow,أصفر,12,97,108,FDT 35,1,ODF 05,OLT04,12,0
+ring 3,Tube 10,10,Violet,بنفسجي,12,109,120,FDT 34,1,ODF 05,OLT04,12,0
+ring 3,Tube 11,11,Rose,وردي,12,121,132,FDT 33,1,ODF 05,OLT04,12,0
+ring 3,Tube 12,12,Aqua,سماوي,12,133,144,FDT 33,1,ODF 05,OLT04,12,0
+ring 3,Tube 13,13,Blue,أزرق,12,145,156,FDT 33,1,ODF 06,OLT04,3,9
+ring 3,Tube 14,14,Orange,برتقالي,12,157,168,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 15,15,Green,أخضر,12,169,180,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 16,16,Brown,بني,12,181,192,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 17,17,Slate,رمادي,12,193,204,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 18,18,White,أبيض,12,205,216,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 19,19,Red,أحمر,12,217,228,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 20,20,Black,أسود,12,229,240,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 21,21,Yellow,أصفر,12,241,252,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 22,22,Violet,بنفسجي,12,253,264,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 23,23,Rose,وردي,12,265,276,FDT 33,1,ODF 06,OLT04,0,12
+ring 3,Tube 24,24,Aqua,سماوي,12,277,288,FDT 33,1,ODF 06,OLT04,0,12

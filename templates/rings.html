@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Ring{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>Ring</h1>
+    <p>{% if layout %}{{ layout.get("العنوان") }} · {{ layout.get("الأنوية") }} Core · {{ layout.get("الحلقات") }} Ring · كل Ring فيه 288 Core و24 Feeder tube{% else %}لا يوجد تخطيط مستورد{% endif %}</p>
+  </div>
+</header>
+
+<section class="card">
+  <h2>ألوان الرنك</h2>
+  <p class="desc">كل Ring يستخدم نفس ترتيب الألوان: 12 لون للـ Feeder tube وتتكرر من Tube 13 إلى Tube 24، و12 لون للـ Fiber داخل كل tube</p>
+  {% include "color_cards.html" %}
+</section>
+
+<section class="card">
+  <table>
+    <thead><tr><th>Ring</th><th>ألوان الرنك</th><th>Core</th><th>Feeder tube</th><th>FDT</th><th>ODF</th><th>OLT</th><th>Active</th><th>Backup</th><th>النسبة</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('ring_view', ring_id=row.id) }}">{{ row.code }}</a><small>{{ row.fdt_names }}</small></td>
+        <td>{% include "color_strip.html" %}</td>
+        <td>{{ row.core_count }}</td>
+        <td>{{ row.tube_count }}</td>
+        <td>{{ row.fdt_count }}</td>
+        <td>{{ row.odf_names }}</td>
+        <td>{{ row.olt_names }}</td>
+        <td>{{ row.live_count }}</td>
+        <td>{{ row.dark_count }}</td>
+        <td>{{ row.live_pct }}%</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="10">لا يوجد Ring</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>كود الألوان</h2>
+  <p class="desc">كل Feeder tube يحتوي على 12 Fiber بنفس ترتيب الألوان</p>
+  <table>
+    <thead><tr><th>الرقم</th><th>Fiber</th><th>Feeder tube</th><th>اللون</th></tr></thead>
+    <tbody>
+      {% for color in colors %}
+      <tr>
+        <td>{{ color.position }}</td>
+        <td>{{ color.fiber_name }}</td>
+        <td>{{ color.tube_pair }}</td>
+        <td><span class="swatch" style="background: {{ fiber_colors.get(color.color_en, '#94a3b8') }}"></span> {{ color.color_ar }} · {{ color.color_en }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
