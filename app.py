@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from functools import wraps
 
+import hashlib
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -175,7 +176,7 @@ def login():
             "SELECT id, password_hash FROM users WHERE username = ?", (username,)
         ).fetchone()
         con.close()
-        if row and check_password_hash(row["password_hash"], password):
+        if row and hashlib.sha256(password.encode()).hexdigest() == row["password_hash"]:
             session.clear()
             session["user_id"] = row["id"]
             return redirect(url_for("dashboard"))
@@ -1276,7 +1277,8 @@ def missing(_error):
 
 
 def create_app():
-    db.init(generate_password_hash("ftth123"))
+    password_hash = hashlib.sha256(b"ftth123").hexdigest()
+    db.init(password_hash)
     return app
 
 
