@@ -86,7 +86,7 @@ CSV files → csv.DictReader → Parse → Insert/Update → Relationships
 | `coverage.py` | Import ring/cabinet/agent coverage and FAT ranges from the Enkas sheet |
 | `templates/coverage.html` | Coverage page for rings, colors, cabinets, and agents |
 | `db.py` | `cabinet_agents` plus feeder colors on rings and FDTs |
-| `db.py` | Original `data/ftth.db-journal` bytes restored after migrate and connection close |
+| `db.py` | SQLite WAL mode; journal sidecar files are not restored or tracked |
 | `reports/discovery-q*.md` | Discovery questions completed |
 | `reports/discovery-report.md` | Consolidated discovery findings |
 | `reports/architecture-doc.md` | Architecture documentation |

@@ -113,13 +113,14 @@ def inject():
 ```python
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH, factory=Connection)
+    con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA journal_mode = WAL")
     return con
 ```
 
-After the last connection closes, the original `data/ftth.db-journal` bytes are restored.
+WAL mode keeps writes in `data/ftth.db-wal` instead of creating and deleting `data/ftth.db-journal`.
 
 ## Authorization Pattern
 

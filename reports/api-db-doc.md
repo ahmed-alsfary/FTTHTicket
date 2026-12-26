@@ -85,7 +85,7 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 **Connection Settings**:
 - SQLite with row factory for dictionary access
 - Foreign keys enforced (`PRAGMA foreign_keys = ON`)
-- After migrate/commit and connection close, original `data/ftth.db-journal` bytes are restored
+- WAL journal mode (`PRAGMA journal_mode = WAL`)
 - Auto-creates data directory if missing
 
 ### Schema Overview

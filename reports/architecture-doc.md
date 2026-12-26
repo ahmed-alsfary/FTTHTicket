@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS employees (...)
 
 #### Database Module (`db.py`)
 **Functions**:
-- `connect()` - SQLite connection with row factory and foreign keys; journal file bytes restored on close
+- `connect()` - SQLite connection with row factory, foreign keys, and WAL journal mode
 - `ensure_ports(con, fdt_id)` - Create default ports
 - `migrate(con)` - Schema migration
 - `import_layout(con)` - CSV data import
