@@ -10,7 +10,7 @@
   {% if g.user.role in ("admin", "leader") %}
   <div class="top-actions">
     {% if g.user.role == "admin" %}
-    <a class="btn ghost" href="{{ url_for('clients_sync') }}">مزامنة المستخدمين</a>
+    <a class="btn ghost" href="{{ url_for('clients_sync') }}">المكاتب والمزامنة</a>
     {% endif %}
     <a class="btn" href="{{ url_for('client_new') }}">مستخدم جديد</a>
   </div>

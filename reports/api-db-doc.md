@@ -50,7 +50,7 @@ FTTHTicket is a Flask-based web application with **no external API**. All functi
 | `/clients` | GET | Authenticated | Service users list (المستخدمين) |
 | `/clients/new` | GET/POST | admin/leader | Create service user |
 | `/clients/<id>` | GET/POST | Authenticated | View/update/hide service user |
-| `/clients/sync` | GET/POST | admin | Manage local SAS/CMS accounts and sync users automatically or manually |
+| `/clients/sync` | GET/POST | admin | Offices list plus local SAS/CMS account management and user sync |
 | `/departments` | GET/POST | Authenticated | Manage departments |
 | `/employees` | GET/POST | Authenticated | Manage employees |
 | `/shifts` | GET/POST | Authenticated | Shift management |

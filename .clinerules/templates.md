@@ -21,6 +21,7 @@
 - Dashboard: dashboard.html, error.html
 - Tickets: tickets.html, ticket_form.html, ticket_view.html
 - Clients: clients.html, client_form.html, client_view.html, clients_sync.html (UI labels: المستخدمين / المستخدم)
+- Offices and sync accounts share `/clients/sync` (`clients_sync.html`) as two tabs: offices, and SAS/CMS sync accounts. `?edit=` opens the accounts tab; `?edit_office=` opens the offices tab
 - Network: fdts.html, fats.html, olts.html, ring.html, odf.html, coverage.html
 - Coverage page uses `.page-head`, colored `.coverage-stat` cards, feeder `.swatch` colors, and agent `.pill` names grouped by ring, extra red cabinets, and Bnook
 - Management: departments.html, employees.html
