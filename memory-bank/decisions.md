@@ -27,12 +27,33 @@
 **Rationale**: Server-side rendering only, no client-side state
 **Impact**: No frontend framework, Bootstrap for CSS
 
+### 6. Local Clients Copy
+**Decision**: Store subscribers in SQLite `clients` after a one-time read-only copy from old MySQL
+**Rationale**: Keep the old Laravel project and its database unchanged
+**Impact**: Runtime uses the local copy only; `is_ftth=1` means وطني and `is_ftth=0` means ريسيلر; UI labels are المستخدمين / المستخدم
+
+### 7. One-Time Legacy Copy
+**Decision**: Use old MySQL only once to copy structure and sample data
+**Rationale**: Runtime must not depend on the old project or its database
+**Impact**: Office accounts are managed locally; user sync talks to SAS/CMS directly
+
+### 9. Agent Cabinet Coverage
+**Decision**: Store ring feeder color and agent FAT ownership from the Enkas coverage sheet
+**Rationale**: Cabinets are often shared, and the office/user link depends on FDT and FAT
+**Impact**: `/coverage` shows ring → cabinet → agent; Bnook numbering stays separate from Sha3b; unnumbered `FDT FAT` applies only to leftover cabinets in that Excel row
+
+### 8. Automatic User Sync
+**Decision**: Fetch users automatically while Flask is running
+**Rationale**: New and updated subscribers should appear without a manual sync click
+**Impact**: Background sync every 60 minutes; cron can call `python3 sync_clients.py`
+
 ## Technical Decisions
 
 ### Database
 - SQLite for simplicity
 - Foreign key enforcement enabled
 - Row factory for dictionary access
+- Original `data/ftth.db-journal` bytes are restored after migrate and connection close
 - Per-request connection via `db.connect()`
 
 ### Authentication

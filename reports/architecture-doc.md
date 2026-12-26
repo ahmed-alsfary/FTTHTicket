@@ -9,19 +9,19 @@ FTTHTicket is a Flask-based web application for managing service tickets and FTT
 ### Model-View-Controller (MVC)
 
 **Model Layer** (`db.py`):
-- SQLite database with 25+ tables
+- SQLite database with 31 tables, including `clients`, `office_accounts`, `remote_fdts`, `remote_fats`, and `cabinet_agents`
 - Schema defined in SCHEMA constant
 - Row factory for dictionary-like access
 - No ORM abstraction
 
 **View Layer** (`templates/`):
-- 28 Jinja2 HTML templates
+- 32 Jinja2 HTML templates
 - `base.html` as master layout
 - Feature-specific templates inheriting from base
 
 **Controller Layer** (`app.py`):
 - Flask routes as controllers
-- 20+ route handlers
+- 32 route handlers
 - Decorator-based authentication and authorization
 
 ## Layering and Separation of Concerns
@@ -32,7 +32,7 @@ FTTHTicket is a Flask-based web application for managing service tickets and FTT
 app = Flask(__name__)
 app.secret_key = "ftth-ticket-local-session"
 
-# Route handlers (20+ endpoints)
+# Route handlers (32 endpoints)
 # Authentication decorators (@login_required, @role_required)
 # Context processors (inject constants)
 ```
@@ -59,10 +59,11 @@ CREATE TABLE IF NOT EXISTS employees (...)
 - Connection management
 - Data migration
 - CSV data import
+- One-time read-only MySQL copy
 - Seed data population
 
 ### 3. Template Layer (`templates/`)
-- 28 Jinja2 templates
+- 32 Jinja2 templates
 - Base layout inheritance
 - Conditional rendering
 - Loop iteration for data display
@@ -80,15 +81,20 @@ CREATE TABLE IF NOT EXISTS employees (...)
 - `visible_employee_ids(con)` - Get visible employees list
 - `next_ticket_code(con)` - Generate ticket codes
 
-**Routes** (20+):
-- Dashboard, tickets, departments, employees
+**Routes** (32):
+- Dashboard, tickets, clients, client sync, departments, employees
 - Shifts, schedule, attendance
 - Leaves, overtime
-- Network planning (fdts, fats, olts)
+- Network planning (fdts, fats, olts, coverage)
+
+**User sync**:
+- `sync_clients.py` talks to SAS and CMS using local `office_accounts`
+- Automatic sync runs every 60 minutes while Flask is up
+- Old MySQL is not used after the one-time copy
 
 #### Database Module (`db.py`)
 **Functions**:
-- `connect()` - SQLite connection with row factory
+- `connect()` - SQLite connection with row factory and foreign keys; journal file bytes restored on close
 - `ensure_ports(con, fdt_id)` - Create default ports
 - `migrate(con)` - Schema migration
 - `import_layout(con)` - CSV data import
@@ -100,7 +106,7 @@ CREATE TABLE IF NOT EXISTS employees (...)
 - Authentication: `login.html`, `base.html`
 - Dashboard: `dashboard.html`, `error.html`
 - Tickets: `tickets.html`, `ticket_form.html`, `ticket_view.html`
-- Network: `fdts.html`, `fats.html`, `olts.html`, `ring.html`, `odf.html`
+- Network: `fdts.html`, `fats.html`, `olts.html`, `ring.html`, `odf.html`, `coverage.html`
 - Management: `departments.html`, `employees.html`
 - Time: `shifts.html`, `schedule.html`, `attendance.html`
 - Time-off: `leaves.html`, `overtime.html`

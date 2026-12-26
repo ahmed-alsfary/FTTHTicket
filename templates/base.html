@@ -33,6 +33,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg>
         <span class="label">التكتات</span>
       </a>
+      <a href="{{ url_for('clients') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('client') }}" title="المستخدمين">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19a4 4 0 0 0-8 0M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19a3.5 3.5 0 0 0-3-3.4M17 7.2a2.5 2.5 0 0 1 0 4.6"/></svg>
+        <span class="label">المستخدمين</span>
+      </a>
       <a href="{{ url_for('olts') }}" class="{{ 'on' if request.endpoint in ('olts', 'olt_view') }}" title="OLT">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7V5h8v2M8 17v2h8v-2M9 12h6"/></svg>
         <span class="label" dir="ltr">OLT</span>
@@ -44,6 +48,10 @@
       <a href="{{ url_for('odfs') }}" class="{{ 'on' if request.endpoint in ('odfs', 'odf_view') }}" title="ODF">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4H5zM5 11h14v4H5zM5 17h14v2H5z"/></svg>
         <span class="label" dir="ltr">ODF</span>
+      </a>
+      <a href="{{ url_for('coverage_view') }}" class="{{ 'on' if request.endpoint == 'coverage_view' }}" title="تغطية الوكلاء">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h7v7H4zM13 4h7v7h-7zM13 13h7v7h-7zM4 16h7v4H4z"/></svg>
+        <span class="label">التغطية</span>
       </a>
       <a href="{{ url_for('fdts') }}" class="{{ 'on' if request.endpoint in ('fdts', 'fdt_view') }}" title="FDT">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M12 4v3"/></svg>
@@ -112,5 +120,6 @@
     {% block login %}{% endblock %}
   {% endif %}
   <script src="{{ url_for('static', filename='theme.js') }}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -48,6 +48,15 @@ None
 | decisions.md | `memory-bank/` | Key decisions |
 | progress.md | `memory-bank/` | This file |
 
+## Application Progress
+
+| Item | Status |
+|------|--------|
+| Service users (`clients`) | Complete: local SQLite copy, sample import, list/detail/create/edit, ticket link |
+| Display labels | المستخدمين / المستخدم |
+| `is_ftth` | `1` = وطني, `0` = ريسيلر |
+| User sync | SAS reseller and CMS office accounts; FDT/FAT name or id match |
+
 ## Summary
 
 - **4 init stages complete**

@@ -5,6 +5,12 @@
   <div>
     <h1>{{ cabinet.code }}</h1>
     <p>{{ cabinet.name }} · {{ cabinet.area or "بدون منطقة" }} · {{ cabinet.address or "بدون عنوان" }}</p>
+    <p>
+      الرنك:
+      {% if ring %}<a href="{{ url_for('ring_view', ring_id=ring.id) }}">{{ cabinet.ring_code }}</a>{% else %}{{ cabinet.ring_code or "—" }}{% endif %}
+      · الفيدر:
+      {% if cabinet.feeder_color %}<span class="swatch" style="background: {{ feeder_colors.get(cabinet.feeder_color, '#94a3b8') }}"></span> {{ cabinet.feeder_color }}{% else %}—{% endif %}
+    </p>
     {% if cabinet.source == "layout" %}
     <p>
       التغذية:
@@ -75,6 +81,26 @@
   </div>
 </section>
 {% endif %}
+
+<section class="card">
+  <h2>الوكلاء على هذا FDT</h2>
+  <table>
+    <thead><tr><th>الوكيل</th><th>المكتب</th><th>الحساب</th><th>النوع</th><th>أعمدة FAT</th></tr></thead>
+    <tbody>
+      {% for agent in agents %}
+      <tr>
+        <td>{{ agent.agent_name }}</td>
+        <td>{{ agent.office_name or "—" }}</td>
+        <td dir="ltr">{{ agent.sas_user or "—" }}</td>
+        <td>{{ agent.account_type or "—" }}</td>
+        <td dir="ltr">{{ agent.fat_label }}{% if agent.fat_spec %}<small>{{ agent.fat_spec }}</small>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">لا يوجد وكيل مربوط بهذه الكابينة</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
 
 <section class="card">
   <h2>FAT على هذا FDT</h2>

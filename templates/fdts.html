@@ -4,9 +4,9 @@
 <header class="page-head">
   <div>
     <h1>FDT</h1>
-    <p>FDT المستوردة من ملف التخطيط، مربوطة بـ Ring وFeeder tube وCore</p>
+    <p>FDT المستوردة من ملف التخطيط، مربوطة بـ Ring ولون الفيدر والوكيل</p>
   </div>
-  <a class="btn" href="{{ url_for('fats') }}">أعمدة FAT</a>
+  <a class="btn" href="{{ url_for('coverage_view') }}">تغطية الوكلاء</a>
 </header>
 
 {% if g.user.role in ("admin", "leader") %}
@@ -23,12 +23,14 @@
 
 <section class="card">
   <table>
-    <thead><tr><th>FDT</th><th>Ring</th><th>Core</th><th>Feeder tube</th><th>OLT</th><th>Active</th><th>Backup</th><th>FAT</th></tr></thead>
+    <thead><tr><th>FDT</th><th>Ring</th><th>الفيدر</th><th>الوكلاء</th><th>Core</th><th>Feeder tube</th><th>OLT</th><th>Active</th><th>Backup</th><th>FAT</th></tr></thead>
     <tbody>
       {% for cabinet in cabinets %}
       <tr>
         <td><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a><small>{{ cabinet.name }}</small></td>
         <td>{{ cabinet.ring_code or "—" }}</td>
+        <td>{% if cabinet.feeder_color %}<span class="swatch" style="background: {{ feeder_colors.get(cabinet.feeder_color, '#94a3b8') }}"></span> {{ cabinet.feeder_color }}{% else %}—{% endif %}</td>
+        <td>{{ cabinet.agent_names or "—" }}</td>
         <td>{% if cabinet.source == "layout" %}{{ cabinet.core_count }} · {{ cabinet.core_from }}–{{ cabinet.core_to }}{% else %}—{% endif %}</td>
         <td>{{ cabinet.tube_names or "—" }}</td>
         <td>{{ cabinet.olt_names or "—" }}</td>
@@ -37,7 +39,7 @@
         <td>{{ cabinet.pole_count }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="8">لا يوجد FDT</td></tr>
+      <tr><td colspan="10">لا يوجد FDT</td></tr>
       {% endfor %}
     </tbody>
   </table>

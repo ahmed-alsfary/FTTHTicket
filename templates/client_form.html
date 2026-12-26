@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}مستخدم جديد{% endblock %}
+{% block top_title %}مستخدم جديد{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>مستخدم جديد</h1>
+    <p>إضافة مشترك خدمة</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('clients') }}">رجوع</a>
+</header>
+<form method="post" class="card form-grid">
+  <label>الاسم<input name="name" required></label>
+  <label>اسم الأم<input name="mother_name"></label>
+  <label>الهوية<input name="national_id_card"></label>
+  <label>الهاتف<input name="phone"></label>
+  <label>هاتف ثاني<input name="secondary_phone"></label>
+  <label>اليوزر<input name="username"></label>
+  <label>كلمة المرور<input name="password" type="password" autocomplete="new-password"></label>
+  <label>المكتب
+    <select name="office_id">
+      <option value="">—</option>
+      {% for office in offices %}
+      <option value="{{ office.id }}">{{ office.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>الباقة<input name="profile_name"></label>
+  <label>الحالة
+    <select name="status">
+      <option value="Active">Active</option>
+      <option value="Expired">Expired</option>
+    </select>
+  </label>
+  <label>FDT<input name="fdt_value" placeholder="FDT 4"></label>
+  <label>FAT<input name="fat" placeholder="FAT 3"></label>
+  <label>Port<input name="port"></label>
+  <label>ONT<input name="ont"></label>
+  <label>مزود ONT<input name="ont_vendor"></label>
+  <label>الوكيل<input name="parent_name"></label>
+  <label>بدء الاشتراك<input name="started_at" placeholder="2026-08-04 19:49:44"></label>
+  <label>الانتهاء<input name="expiration" placeholder="2026-09-03 19:49:44"></label>
+  <label>المنطقة<input name="neighborhood"></label>
+  <label>المحلة<input name="mahala"></label>
+  <label>الزقاق<input name="street"></label>
+  <label>الدار<input name="house"></label>
+  <label>أقرب نقطة<input name="nearest_point"></label>
+  <label class="wide">العنوان<input name="address"></label>
+  <label class="check"><input type="checkbox" name="is_ftth" value="1" checked> وطني</label>
+  <label class="check"><input type="checkbox" name="is_online" value="1"> متصل</label>
+  <label class="check"><input type="checkbox" name="is_trial" value="1"> تجريبي</label>
+  <label class="check"><input type="checkbox" name="is_pending" value="1"> انتظار</label>
+  <label class="check"><input type="checkbox" name="is_suspended" value="1"> موقوف</label>
+  <label class="wide">ملاحظات<textarea name="notes" rows="3"></textarea></label>
+  <button type="submit">حفظ المستخدم</button>
+</form>
+{% endblock %}

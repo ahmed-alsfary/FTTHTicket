@@ -37,17 +37,18 @@
 
 <section class="card">
   <table>
-    <thead><tr><th>FAT</th><th>المنطقة</th><th>FDT</th><th>FDT Port</th></tr></thead>
+    <thead><tr><th>FAT</th><th>المنطقة</th><th>FDT</th><th>الوكيل</th><th>FDT Port</th></tr></thead>
     <tbody>
       {% for pole in poles %}
       <tr>
         <td>{{ pole.code }}<small>{{ pole.name }}</small></td>
         <td>{{ pole.area or "—" }}</td>
         <td><a href="{{ url_for('fdt_view', fdt_id=pole.fdt_id) }}">{{ pole.fdt_code }}</a><small>{{ pole.fdt_name }}</small></td>
+        <td>{{ pole_agents.get(pole.id) or "—" }}</td>
         <td>{% if pole.port_no %}{{ port_lanes[pole.lane] }} {{ pole.port_no }}{% else %}غير مربوط{% endif %}</td>
       </tr>
       {% else %}
-      <tr><td colspan="4">لا توجد أعمدة</td></tr>
+      <tr><td colspan="5">لا توجد أعمدة</td></tr>
       {% endfor %}
     </tbody>
   </table>

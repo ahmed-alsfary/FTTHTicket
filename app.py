@@ -5,7 +5,9 @@ import hashlib
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import coverage
 import db
+import sync_clients
 
 app = Flask(__name__)
 app.secret_key = "ftth-ticket-local-session"
@@ -52,6 +54,42 @@ FIBER_COLORS = {
     "Rose": "#fb7185",
     "Aqua": "#22d3ee",
 }
+CLIENT_FILTERS = {
+    "active": "فعال",
+    "online": "متصل",
+    "offline": "غير متصل",
+    "expired": "منتهي",
+    "suspended": "موقوف",
+    "pending": "انتظار",
+}
+CLIENT_PAGE_SIZE = 25
+CLIENT_FORM_FIELDS = (
+    "name",
+    "mother_name",
+    "national_id_card",
+    "phone",
+    "secondary_phone",
+    "username",
+    "password",
+    "office_id",
+    "fdt_value",
+    "fat",
+    "port",
+    "ont",
+    "ont_vendor",
+    "profile_name",
+    "parent_name",
+    "status",
+    "address",
+    "neighborhood",
+    "mahala",
+    "street",
+    "house",
+    "nearest_point",
+    "notes",
+    "expiration",
+    "started_at",
+)
 
 
 def now_text():
@@ -76,6 +114,8 @@ def inject():
         "port_statuses": PORT_STATUSES,
         "fiber_statuses": FIBER_STATUSES,
         "fiber_colors": FIBER_COLORS,
+        "feeder_colors": coverage.FEEDER_HEX,
+        "client_filters": CLIENT_FILTERS,
         "today": today_text(),
     }
 
@@ -150,6 +190,83 @@ def visible_employee_ids(con):
         )
         return [r["id"] for r in rows]
     return [g.user["employee_id"]]
+
+
+def client_state(row):
+    if row["is_suspended"]:
+        return "suspended", "موقوف"
+    if row["is_pending"]:
+        return "pending", "انتظار"
+    if row["status"] == "Expired":
+        return "expired", "منتهي"
+    if row["status"] == "Active" and row["is_online"]:
+        return "online", "متصل"
+    if row["status"] == "Active":
+        return "active", "فعال"
+    return "unknown", row["status"] or "غير محدد"
+
+
+def can_edit_clients():
+    return g.user["role"] in ("admin", "leader")
+
+
+def optional_int(raw):
+    text = (raw or "").strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        return False
+
+
+def client_form_values(form):
+    values = {}
+    invalid = []
+    for field in CLIENT_FORM_FIELDS:
+        raw = form.get(field)
+        if field in {"office_id", "street", "house"}:
+            number = optional_int(raw)
+            if number is False:
+                invalid.append(field)
+                number = None
+            values[field] = number
+        else:
+            values[field] = (raw or "").strip() or None
+    values["invalid"] = invalid
+    values["is_trial"] = 1 if form.get("is_trial") else 0
+    values["is_pending"] = 1 if form.get("is_pending") else 0
+    values["is_suspended"] = 1 if form.get("is_suspended") else 0
+    values["is_online"] = 1 if form.get("is_online") else 0
+    values["is_ftth"] = 1 if form.get("is_ftth") else 0
+    return values
+
+
+def client_public_sql():
+    columns = [name for name in db.CLIENT_COLUMNS if name != "password"]
+    return ", ".join(f"clients.{name}" for name in columns)
+
+
+def known_office(con, office_id):
+    if office_id is None:
+        return True
+    row = con.execute(
+        "SELECT id FROM client_offices WHERE id = ?", (office_id,)
+    ).fetchone()
+    return row is not None
+
+
+def load_client(con, client_id):
+    row = con.execute(
+        f"""SELECT {client_public_sql()}, client_offices.name AS office_name
+           FROM clients
+           LEFT JOIN client_offices ON client_offices.id = clients.office_id
+           WHERE clients.id = ? AND clients.deleted_at IS NULL""",
+        (client_id,),
+    ).fetchone()
+    if row is None:
+        abort(404)
+    return row
 
 
 def next_ticket_code(con):
@@ -276,10 +393,26 @@ def dashboard():
             "SELECT COUNT(*) AS n FROM fdts WHERE source = 'layout'"
         ).fetchone()["n"],
     }
+    clients_total = con.execute(
+        "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL"
+    ).fetchone()["n"]
+    clients_active = con.execute(
+        "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL AND status = 'Active'"
+    ).fetchone()["n"]
+    clients_expired = con.execute(
+        "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL AND status = 'Expired'"
+    ).fetchone()["n"]
+    clients_online = con.execute(
+        "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL AND is_online = 1"
+    ).fetchone()["n"]
     con.close()
     return render_template(
         "dashboard.html",
         open_tickets=open_tickets,
+        clients_total=clients_total,
+        clients_active=clients_active,
+        clients_expired=clients_expired,
+        clients_online=clients_online,
         pending_leaves=pending_leaves,
         pending_overtime=pending_overtime,
         present=present,
@@ -322,9 +455,9 @@ def tickets():
         sql += " AND tickets.kind = ?"
         args.append(kind)
     if q:
-        sql += " AND (tickets.code LIKE ? OR tickets.customer LIKE ? OR tickets.area LIKE ? OR tickets.fat LIKE ?)"
+        sql += " AND (tickets.code LIKE ? OR tickets.customer LIKE ? OR tickets.area LIKE ? OR tickets.fat LIKE ? OR tickets.phone LIKE ?)"
         like = f"%{q}%"
-        args.extend([like, like, like, like])
+        args.extend([like, like, like, like, like])
     sql += " ORDER BY tickets.id DESC"
     rows = con.execute(sql, args).fetchall()
     con.close()
@@ -347,6 +480,18 @@ def ticket_new():
            FROM fats JOIN fdts ON fdts.id = fats.fdt_id
            ORDER BY fats.code"""
     ).fetchall()
+    clients = con.execute(
+        """SELECT id, name, phone, username, fat, fdt_value, address, neighborhood
+           FROM clients WHERE deleted_at IS NULL ORDER BY name"""
+    ).fetchall()
+    selected_client_id = request.args.get("client_id") or ""
+    selected_client = None
+    if selected_client_id:
+        selected_client = con.execute(
+            f"""SELECT {client_public_sql()}
+                FROM clients WHERE id = ? AND deleted_at IS NULL""",
+            (selected_client_id,),
+        ).fetchone()
     if request.method == "POST":
         form = request.form
         code = next_ticket_code(con)
@@ -354,25 +499,47 @@ def ticket_new():
         fat_id = form.get("fat_id") or None
         fat_code = ""
         area = form.get("area", "").strip()
+        customer = form.get("customer", "").strip()
+        phone = form.get("phone", "").strip()
+        address = form.get("address", "").strip()
+        client_id = form.get("client_id") or None
         if fat_id:
             pole = con.execute("SELECT code, area FROM fats WHERE id = ?", (fat_id,)).fetchone()
             if pole is None:
                 abort(400)
             fat_code = pole["code"]
             area = area or pole["area"]
+        if client_id:
+            client = con.execute(
+                f"""SELECT {client_public_sql()}
+                    FROM clients WHERE id = ? AND deleted_at IS NULL""",
+                (client_id,),
+            ).fetchone()
+            if client is None:
+                abort(400)
+            customer = customer or client["name"]
+            phone = phone or (client["phone"] or "")
+            address = address or (client["address"] or "")
+            area = area or (client["neighborhood"] or "")
+            fat_code = fat_code or (client["fat"] or "")
+        if not customer:
+            flash("اسم المستخدم مطلوب", "error")
+            con.close()
+            return redirect(url_for("ticket_new"))
         con.execute(
             """INSERT INTO tickets
-               (code, customer, phone, area, fat, fat_id, address, kind, priority, status,
+               (code, customer, phone, area, fat, fat_id, client_id, address, kind, priority, status,
                 department_id, leader_id, assignee_id, description, created_by, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 code,
-                form.get("customer", "").strip(),
-                form.get("phone", "").strip(),
+                customer,
+                phone,
                 area,
                 fat_code,
                 fat_id,
-                form.get("address", "").strip(),
+                client_id,
+                address,
                 form.get("kind") or "maintenance",
                 form.get("priority") or "normal",
                 status,
@@ -396,6 +563,9 @@ def ticket_new():
         leaders=leaders,
         staff=staff,
         fats=fats,
+        clients=clients,
+        selected_client_id=selected_client_id,
+        selected_client=selected_client,
         ticket=None,
     )
 
@@ -406,7 +576,8 @@ def load_ticket(con, ticket_id):
                   leader.name AS leader_name, assignee.name AS assignee_name,
                   creator.name AS creator_name,
                   fats.code AS fat_code, fats.name AS fat_name,
-                  fdts.id AS fdt_id, fdts.code AS fdt_code, fdts.name AS fdt_name
+                  fdts.id AS fdt_id, fdts.code AS fdt_code, fdts.name AS fdt_name,
+                  clients.name AS client_name, clients.username AS client_username
            FROM tickets
            LEFT JOIN departments ON departments.id = tickets.department_id
            LEFT JOIN employees leader ON leader.id = tickets.leader_id
@@ -414,6 +585,7 @@ def load_ticket(con, ticket_id):
            LEFT JOIN employees creator ON creator.id = tickets.created_by
            LEFT JOIN fats ON fats.id = tickets.fat_id
            LEFT JOIN fdts ON fdts.id = fats.fdt_id
+           LEFT JOIN clients ON clients.id = tickets.client_id
            WHERE tickets.id = ?""",
         (ticket_id,),
     ).fetchone()
@@ -471,6 +643,62 @@ def ticket_view(ticket_id):
             )
             con.commit()
             flash("أصبح التكت قيد التنفيذ", "ok")
+        elif action == "schedule" and g.user["role"] in ("admin", "leader"):
+            if ticket["status"] == "closed":
+                flash("لا يمكن تحويل تكت مغلق إلى السكجول", "error")
+            else:
+                employee_id = optional_int(request.form.get("employee_id"))
+                shift_id = optional_int(request.form.get("shift_id"))
+                task = (request.form.get("task") or "").strip()
+                work_date = (request.form.get("work_date") or today_text()).strip()
+                employee = None
+                if employee_id:
+                    employee = con.execute(
+                        "SELECT id FROM employees WHERE id = ? AND active = 1",
+                        (employee_id,),
+                    ).fetchone()
+                try:
+                    datetime.strptime(work_date, "%Y-%m-%d")
+                    valid_date = True
+                except ValueError:
+                    valid_date = False
+                if shift_id:
+                    shift = con.execute("SELECT id FROM shifts WHERE id = ?", (shift_id,)).fetchone()
+                else:
+                    shift = True
+                if employee_id is False or shift_id is False or not employee or not task or not valid_date or not shift:
+                    flash("تحقق من الموظف والتاريخ والشفت والمهمة", "error")
+                elif not can_manage_employee(employee_id) and g.user["role"] != "admin":
+                    con.close()
+                    abort(403)
+                else:
+                    area = (request.form.get("area") or ticket["area"] or "").strip()
+                    con.execute(
+                        """INSERT INTO work_items (work_date, shift_id, ticket_id, employee_id, area, task, status)
+                           VALUES (?, ?, ?, ?, ?, ?, 'open')""",
+                        (work_date, shift_id, ticket_id, employee_id, area, task),
+                    )
+                    next_status = ticket["status"]
+                    if ticket["status"] in ("open", "assigned"):
+                        next_status = "progress"
+                    con.execute(
+                        "UPDATE tickets SET assignee_id = ?, status = ? WHERE id = ?",
+                        (employee_id, next_status, ticket_id),
+                    )
+                    con.execute(
+                        "INSERT INTO ticket_notes (ticket_id, employee_id, note, created_at) VALUES (?, ?, ?, ?)",
+                        (
+                            ticket_id,
+                            g.user["employee_id"],
+                            f"حُوّل التكت إلى ورك سكجول بتاريخ {work_date}",
+                            now_text(),
+                        ),
+                    )
+                    con.commit()
+                    flash("تم تحويل التكت إلى ورك سكجول", "ok")
+                    con.close()
+                    return redirect(url_for("schedule", day=work_date))
+        con.close()
         return redirect(url_for("ticket_view", ticket_id=ticket_id))
     notes = con.execute(
         """SELECT ticket_notes.*, employees.name AS employee_name
@@ -478,19 +706,427 @@ def ticket_view(ticket_id):
            WHERE ticket_id = ? ORDER BY ticket_notes.id DESC""",
         (ticket_id,),
     ).fetchall()
+    work_rows = con.execute(
+        """SELECT work_items.*, employees.name AS employee_name, shifts.name AS shift_name
+           FROM work_items
+           LEFT JOIN employees ON employees.id = work_items.employee_id
+           LEFT JOIN shifts ON shifts.id = work_items.shift_id
+           WHERE work_items.ticket_id = ?
+           ORDER BY work_items.work_date DESC, work_items.id DESC""",
+        (ticket_id,),
+    ).fetchall()
     departments = con.execute("SELECT * FROM departments ORDER BY name").fetchall()
     leaders = con.execute(
         "SELECT id, name FROM employees WHERE role IN ('leader', 'admin') AND active = 1 ORDER BY name"
     ).fetchall()
-    staff = con.execute("SELECT id, name FROM employees WHERE active = 1 ORDER BY name").fetchall()
+    ids = visible_employee_ids(con)
+    marks = ",".join("?" * len(ids)) or "NULL"
+    staff = con.execute(
+        f"SELECT id, name FROM employees WHERE id IN ({marks}) ORDER BY name", ids
+    ).fetchall()
+    shifts = con.execute("SELECT * FROM shifts ORDER BY id").fetchall()
+    default_task = f"{KINDS.get(ticket['kind'], ticket['kind'])} · {ticket['customer']}"
+    if ticket["description"]:
+        default_task = f"{default_task} · {ticket['description']}"
     con.close()
     return render_template(
         "ticket_view.html",
         ticket=ticket,
         notes=notes,
+        work_rows=work_rows,
         departments=departments,
         leaders=leaders,
         staff=staff,
+        shifts=shifts,
+        default_task=default_task,
+    )
+
+
+@app.route("/clients")
+@login_required
+def clients():
+    q = (request.args.get("q") or "").strip()
+    status = request.args.get("status") or ""
+    office_id = request.args.get("office_id") or ""
+    profile_name = request.args.get("profile_name") or ""
+    fdt_value = request.args.get("fdt_value") or ""
+    try:
+        page = max(int(request.args.get("page") or 1), 1)
+    except ValueError:
+        page = 1
+    con = db.connect()
+    where = ["clients.deleted_at IS NULL"]
+    args = []
+    if q:
+        where.append(
+            """(clients.name LIKE ? OR clients.phone LIKE ? OR clients.username LIKE ?
+                OR clients.ont LIKE ? OR clients.fat LIKE ? OR clients.fdt_value LIKE ?
+                OR clients.address LIKE ? OR clients.parent_name LIKE ?)"""
+        )
+        like = f"%{q}%"
+        args.extend([like] * 8)
+    if status == "active":
+        where.append(
+            "clients.status = 'Active' AND clients.is_suspended = 0 AND clients.is_pending = 0"
+        )
+    elif status == "online":
+        where.append(
+            "clients.status = 'Active' AND clients.is_online = 1 AND clients.is_suspended = 0 AND clients.is_pending = 0"
+        )
+    elif status == "offline":
+        where.append(
+            "clients.status = 'Active' AND clients.is_online = 0 AND clients.is_suspended = 0 AND clients.is_pending = 0"
+        )
+    elif status == "expired":
+        where.append("clients.status = 'Expired' AND clients.is_suspended = 0 AND clients.is_pending = 0")
+    elif status == "suspended":
+        where.append("clients.is_suspended = 1")
+    elif status == "pending":
+        where.append("clients.is_pending = 1 AND clients.is_suspended = 0")
+    if office_id:
+        where.append("clients.office_id = ?")
+        args.append(office_id)
+    if profile_name:
+        where.append("clients.profile_name = ?")
+        args.append(profile_name)
+    if fdt_value:
+        where.append("clients.fdt_value = ?")
+        args.append(fdt_value)
+    clause = " AND ".join(where)
+    total = con.execute(
+        f"SELECT COUNT(*) AS n FROM clients WHERE {clause}", args
+    ).fetchone()["n"]
+    pages = max((total + CLIENT_PAGE_SIZE - 1) // CLIENT_PAGE_SIZE, 1)
+    page = min(page, pages)
+    rows = con.execute(
+        f"""SELECT {client_public_sql()}, client_offices.name AS office_name
+            FROM clients
+            LEFT JOIN client_offices ON client_offices.id = clients.office_id
+            WHERE {clause}
+            ORDER BY clients.id DESC
+            LIMIT ? OFFSET ?""",
+        [*args, CLIENT_PAGE_SIZE, (page - 1) * CLIENT_PAGE_SIZE],
+    ).fetchall()
+    offices = con.execute("SELECT * FROM client_offices ORDER BY name").fetchall()
+    profiles = [
+        row["profile_name"]
+        for row in con.execute(
+            """SELECT DISTINCT profile_name FROM clients
+               WHERE deleted_at IS NULL AND profile_name IS NOT NULL AND profile_name != ''
+               ORDER BY profile_name"""
+        )
+    ]
+    fdts = [
+        row["fdt_value"]
+        for row in con.execute(
+            """SELECT DISTINCT fdt_value FROM clients
+               WHERE deleted_at IS NULL AND fdt_value IS NOT NULL AND fdt_value != ''
+               ORDER BY fdt_value"""
+        )
+    ]
+    stats = {
+        "total": con.execute(
+            "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL"
+        ).fetchone()["n"],
+        "active": con.execute(
+            "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL AND status = 'Active'"
+        ).fetchone()["n"],
+        "expired": con.execute(
+            "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL AND status = 'Expired'"
+        ).fetchone()["n"],
+        "online": con.execute(
+            "SELECT COUNT(*) AS n FROM clients WHERE deleted_at IS NULL AND is_online = 1"
+        ).fetchone()["n"],
+    }
+    con.close()
+    return render_template(
+        "clients.html",
+        rows=rows,
+        q=q,
+        status=status,
+        office_id=office_id,
+        profile_name=profile_name,
+        fdt_value=fdt_value,
+        offices=offices,
+        profiles=profiles,
+        fdts=fdts,
+        stats=stats,
+        page=page,
+        pages=pages,
+        total=total,
+        client_state=client_state,
+    )
+
+
+@app.route("/clients/new", methods=["GET", "POST"])
+@login_required
+def client_new():
+    if not can_edit_clients():
+        abort(403)
+    con = db.connect()
+    offices = con.execute("SELECT * FROM client_offices ORDER BY name").fetchall()
+    if request.method == "POST":
+        values = client_form_values(request.form)
+        if values["invalid"] or not values["name"] or not known_office(con, values["office_id"]):
+            flash("تحقق من الاسم والمكتب وأرقام الزقاق والدار", "error")
+            con.close()
+            return redirect(url_for("client_new"))
+        now = now_text()
+        con.execute(
+            """INSERT INTO clients
+               (name, mother_name, national_id_card, phone, secondary_phone, username, password,
+                office_id, fdt_value, fat, port, ont, ont_vendor, profile_name, parent_name, status,
+                address, neighborhood, mahala, street, house, nearest_point, notes, expiration,
+                started_at, is_trial, is_pending, is_suspended, is_online, is_ftth, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                values["name"],
+                values["mother_name"],
+                values["national_id_card"],
+                values["phone"],
+                values["secondary_phone"],
+                values["username"],
+                values["password"],
+                values["office_id"],
+                values["fdt_value"],
+                values["fat"],
+                values["port"],
+                values["ont"],
+                values["ont_vendor"],
+                values["profile_name"],
+                values["parent_name"],
+                values["status"] or "Active",
+                values["address"],
+                values["neighborhood"],
+                values["mahala"],
+                values["street"],
+                values["house"],
+                values["nearest_point"],
+                values["notes"],
+                values["expiration"],
+                values["started_at"],
+                values["is_trial"],
+                values["is_pending"],
+                values["is_suspended"],
+                values["is_online"],
+                values["is_ftth"],
+                now,
+                now,
+            ),
+        )
+        con.commit()
+        client_id = con.execute("SELECT last_insert_rowid() AS id").fetchone()["id"]
+        con.close()
+        flash("أضيف المستخدم", "ok")
+        return redirect(url_for("client_view", client_id=client_id))
+    con.close()
+    return render_template("client_form.html", client=None, offices=offices)
+
+
+@app.route("/clients/<int:client_id>", methods=["GET", "POST"])
+@login_required
+def client_view(client_id):
+    con = db.connect()
+    client = load_client(con, client_id)
+    offices = con.execute("SELECT * FROM client_offices ORDER BY name").fetchall()
+    if request.method == "POST":
+        if not can_edit_clients():
+            abort(403)
+        action = request.form.get("action") or "update"
+        if action == "delete":
+            if g.user["role"] != "admin":
+                abort(403)
+            con.execute(
+                "UPDATE clients SET deleted_at = ?, updated_at = ? WHERE id = ?",
+                (now_text(), now_text(), client_id),
+            )
+            con.commit()
+            con.close()
+            flash("تم إخفاء المستخدم", "ok")
+            return redirect(url_for("clients"))
+        values = client_form_values(request.form)
+        if values["invalid"] or not values["name"] or not known_office(con, values["office_id"]):
+            flash("تحقق من الاسم والمكتب وأرقام الزقاق والدار", "error")
+            con.close()
+            return redirect(url_for("client_view", client_id=client_id))
+        con.execute(
+            """UPDATE clients SET
+               name = ?, mother_name = ?, national_id_card = ?, phone = ?, secondary_phone = ?,
+               username = ?, password = ?, office_id = ?, fdt_value = ?, fat = ?, port = ?,
+               ont = ?, ont_vendor = ?, profile_name = ?, parent_name = ?, status = ?,
+               address = ?, neighborhood = ?, mahala = ?, street = ?, house = ?, nearest_point = ?,
+               notes = ?, expiration = ?, started_at = ?, is_trial = ?, is_pending = ?,
+               is_suspended = ?, is_online = ?, is_ftth = ?, updated_at = ?
+               WHERE id = ?""",
+            (
+                values["name"],
+                values["mother_name"],
+                values["national_id_card"],
+                values["phone"],
+                values["secondary_phone"],
+                values["username"],
+                values["password"]
+                if values["password"] is not None
+                else con.execute(
+                    "SELECT password FROM clients WHERE id = ?", (client_id,)
+                ).fetchone()["password"],
+                values["office_id"],
+                values["fdt_value"],
+                values["fat"],
+                values["port"],
+                values["ont"],
+                values["ont_vendor"],
+                values["profile_name"],
+                values["parent_name"],
+                values["status"] or client["status"],
+                values["address"],
+                values["neighborhood"],
+                values["mahala"],
+                values["street"],
+                values["house"],
+                values["nearest_point"],
+                values["notes"],
+                values["expiration"],
+                values["started_at"],
+                values["is_trial"],
+                values["is_pending"],
+                values["is_suspended"],
+                values["is_online"],
+                values["is_ftth"],
+                now_text(),
+                client_id,
+            ),
+        )
+        con.commit()
+        con.close()
+        flash("تم تحديث المستخدم", "ok")
+        return redirect(url_for("client_view", client_id=client_id))
+    ids = visible_employee_ids(con)
+    marks = ",".join("?" * len(ids)) or "NULL"
+    tickets = con.execute(
+        f"""SELECT id, code, kind, status, created_at
+           FROM tickets
+           WHERE client_id = ?
+             AND (? = 'admin' OR leader_id = ? OR assignee_id IN ({marks}) OR created_by = ?)
+           ORDER BY id DESC""",
+        (client_id, g.user["role"], g.user["employee_id"], *ids, g.user["employee_id"]),
+    ).fetchall()
+    state_key, state_label = client_state(client)
+    con.close()
+    return render_template(
+        "client_view.html",
+        client=client,
+        offices=offices,
+        tickets=tickets,
+        state_key=state_key,
+        state_label=state_label,
+    )
+
+
+@app.route("/clients/sync", methods=["GET", "POST"])
+@role_required("admin")
+def clients_sync():
+    con = db.connect()
+    sync_clients.ensure_sync_schema(con)
+    if request.method == "POST":
+        action = request.form.get("action") or "sync"
+        account_id = optional_int(request.form.get("account_id"))
+        if account_id is False:
+            account_id = None
+        if action == "office":
+            office_id = optional_int(request.form.get("office_id"))
+            if not account_id or office_id is False or not office_id or not known_office(con, office_id):
+                flash("اختر الحساب والمكتب", "error")
+            else:
+                con.execute(
+                    "UPDATE office_accounts SET office_id = ? WHERE id = ?",
+                    (office_id, account_id),
+                )
+                account = con.execute(
+                    "SELECT username FROM office_accounts WHERE id = ?", (account_id,)
+                ).fetchone()
+                if account:
+                    con.execute(
+                        """UPDATE clients SET office_id = ?
+                           WHERE deleted_at IS NULL AND (parent_name = ? OR office_account_id = ?)""",
+                        (office_id, account["username"], account_id),
+                    )
+                con.commit()
+                flash("تم حفظ مكتب الحساب", "ok")
+        elif action == "sync":
+            if sync_clients.start_sync(account_id=account_id):
+                flash("بدأت مزامنة المستخدمين", "ok")
+            else:
+                flash("المزامنة تعمل الآن", "error")
+        elif action == "account":
+            office_id = optional_int(request.form.get("office_id"))
+            if office_id is False:
+                office_id = None
+            if office_id and not known_office(con, office_id):
+                flash("المكتب غير موجود", "error")
+            else:
+                try:
+                    sync_clients.save_office_account(
+                        con,
+                        {
+                            "type_sas": request.form.get("type_sas"),
+                            "username": request.form.get("username"),
+                            "password": request.form.get("password"),
+                            "link": request.form.get("link"),
+                            "label": request.form.get("label"),
+                            "office_id": office_id,
+                        },
+                        account_id=account_id,
+                    )
+                    con.commit()
+                    flash("تم حفظ حساب المزامنة", "ok")
+                except ValueError as error:
+                    flash(str(error), "error")
+        elif action == "toggle" and account_id:
+            con.execute(
+                """UPDATE office_accounts
+                   SET connection_sas = CASE WHEN connection_sas = 1 THEN 0 ELSE 1 END
+                   WHERE id = ?""",
+                (account_id,),
+            )
+            con.commit()
+            flash("تم تحديث حالة الحساب", "ok")
+        elif action == "delete" and account_id:
+            con.execute("DELETE FROM office_accounts WHERE id = ?", (account_id,))
+            con.commit()
+            flash("تم حذف حساب المزامنة", "ok")
+        con.close()
+        return redirect(url_for("clients_sync"))
+    accounts = con.execute(
+        """SELECT office_accounts.id, office_accounts.username, office_accounts.type_sas,
+                  office_accounts.link, office_accounts.office_id, office_accounts.label,
+                  office_accounts.connection_sas, office_accounts.last_sync_at,
+                  office_accounts.last_sync_note, client_offices.name AS office_name
+           FROM office_accounts
+           LEFT JOIN client_offices ON client_offices.id = office_accounts.office_id
+           ORDER BY office_accounts.type_sas DESC, office_accounts.username"""
+    ).fetchall()
+    offices = con.execute("SELECT id, name FROM client_offices ORDER BY name").fetchall()
+    state = sync_clients.clear_stale_sync(con)
+    edit_id = optional_int(request.args.get("edit"))
+    edit_account = None
+    if edit_id and edit_id is not False:
+        edit_account = con.execute(
+            """SELECT id, username, type_sas, link, office_id, label, connection_sas
+               FROM office_accounts WHERE id = ?""",
+            (edit_id,),
+        ).fetchone()
+    con.close()
+    return render_template(
+        "clients_sync.html",
+        accounts=accounts,
+        offices=offices,
+        state=state,
+        edit_account=edit_account,
+        auto_sync=sync_clients.auto_sync_enabled(),
+        auto_interval=sync_clients.AUTO_INTERVAL_MINUTES,
+        default_sas_link=sync_clients.DEFAULT_SAS_LINK,
+        default_cms_link=sync_clients.DEFAULT_CMS_LINK,
     )
 
 
@@ -943,9 +1579,11 @@ def fdts():
                   (SELECT COUNT(*) FROM fats WHERE fats.fdt_id = fdts.id) AS pole_count,
                   (SELECT COUNT(*) FROM fdt_ports WHERE fdt_id = fdts.id AND status = 'free') AS free_ports,
                   (SELECT COUNT(*) FROM fdt_ports WHERE fdt_id = fdts.id AND lane = 'main' AND status = 'used') AS main_used,
-                  (SELECT COUNT(*) FROM fdt_ports WHERE fdt_id = fdts.id AND lane = 'backup' AND status = 'used') AS backup_used
+                  (SELECT COUNT(*) FROM fdt_ports WHERE fdt_id = fdts.id AND lane = 'backup' AND status = 'used') AS backup_used,
+                  (SELECT GROUP_CONCAT(DISTINCT cabinet_agents.agent_name)
+                     FROM cabinet_agents WHERE cabinet_agents.fdt_id = fdts.id) AS agent_names
            FROM fdts
-           ORDER BY fdts.source DESC, fdts.ring_code, fdts.code"""
+           ORDER BY fdts.ring_code, fdts.code"""
     ).fetchall()
     con.close()
     return render_template("fdts.html", cabinets=cabinets)
@@ -1007,6 +1645,20 @@ def fats():
            LEFT JOIN fdt_ports ON fdt_ports.fat_id = fats.id
            ORDER BY fats.code"""
     ).fetchall()
+    agent_rows = con.execute(
+        "SELECT fdt_id, agent_name, fat_numbers FROM cabinet_agents"
+    ).fetchall()
+    pole_agents = {}
+    for pole in poles:
+        fat_no = coverage.fat_index(pole["name"], pole["code"])
+        names = []
+        for agent in agent_rows:
+            if agent["fdt_id"] != pole["fdt_id"] or fat_no is None:
+                continue
+            if fat_no in coverage.parse_fat_numbers(agent["fat_numbers"]):
+                if agent["agent_name"] not in names:
+                    names.append(agent["agent_name"])
+        pole_agents[pole["id"]] = "، ".join(names)
     free_ports = con.execute(
         """SELECT fdt_ports.*, fdts.code AS fdt_code
            FROM fdt_ports JOIN fdts ON fdts.id = fdt_ports.fdt_id
@@ -1014,7 +1666,13 @@ def fats():
            ORDER BY fdts.code, fdt_ports.lane, fdt_ports.port_no"""
     ).fetchall()
     con.close()
-    return render_template("fats.html", cabinets=cabinets, poles=poles, free_ports=free_ports)
+    return render_template(
+        "fats.html",
+        cabinets=cabinets,
+        poles=poles,
+        free_ports=free_ports,
+        pole_agents=pole_agents,
+    )
 
 
 def layout_fibers(con, where, args):
@@ -1104,6 +1762,67 @@ def olt_view(olt_id):
     )
 
 
+@app.route("/coverage")
+@login_required
+def coverage_view():
+    con = db.connect()
+    rings = con.execute("SELECT * FROM rings ORDER BY code").fetchall()
+    cabinets = con.execute(
+        """SELECT fdts.*,
+                  (SELECT GROUP_CONCAT(agent_name, '، ')
+                     FROM (
+                       SELECT DISTINCT cabinet_agents.agent_name AS agent_name
+                       FROM cabinet_agents
+                       WHERE cabinet_agents.fdt_id = fdts.id
+                       ORDER BY cabinet_agents.agent_name
+                     )) AS agent_names,
+                  (SELECT COUNT(DISTINCT cabinet_agents.agent_name)
+                     FROM cabinet_agents WHERE cabinet_agents.fdt_id = fdts.id) AS agent_count
+           FROM fdts
+           WHERE fdts.feeder_color != ''
+           ORDER BY fdts.area, fdts.ring_code, fdts.code"""
+    ).fetchall()
+    agents = con.execute(
+        """SELECT cabinet_agents.agent_name,
+                  cabinet_agents.account_type,
+                  client_offices.name AS office_name,
+                  COUNT(DISTINCT cabinet_agents.fdt_id) AS cabinet_count,
+                  (SELECT GROUP_CONCAT(code, '، ')
+                     FROM (
+                       SELECT DISTINCT fdts.code AS code
+                       FROM cabinet_agents AS owned
+                       JOIN fdts ON fdts.id = owned.fdt_id
+                       WHERE owned.agent_name = cabinet_agents.agent_name
+                         AND owned.account_type = cabinet_agents.account_type
+                         AND IFNULL(owned.office_id, -1) = IFNULL(cabinet_agents.office_id, -1)
+                       ORDER BY fdts.code
+                     )) AS cabinet_codes
+           FROM cabinet_agents
+           JOIN fdts ON fdts.id = cabinet_agents.fdt_id
+           LEFT JOIN client_offices ON client_offices.id = cabinet_agents.office_id
+           GROUP BY cabinet_agents.agent_name, cabinet_agents.account_type, cabinet_agents.office_id
+           ORDER BY cabinet_count DESC, cabinet_agents.agent_name, cabinet_agents.account_type"""
+    ).fetchall()
+    extra_red = [row for row in cabinets if row["feeder_color"] == "أحمر" and not row["ring_code"]]
+    bnook = [row for row in cabinets if row["feeder_color"] == "بنوك"]
+    ring_cabinets = {
+        ring["code"]: [row for row in cabinets if row["ring_code"] == ring["code"]]
+        for ring in rings
+    }
+    cabinet_ids = {row["code"]: row["id"] for row in cabinets}
+    con.close()
+    return render_template(
+        "coverage.html",
+        rings=rings,
+        cabinets=cabinets,
+        agents=agents,
+        extra_red=extra_red,
+        bnook=bnook,
+        ring_cabinets=ring_cabinets,
+        cabinet_ids=cabinet_ids,
+    )
+
+
 @app.route("/rings")
 @login_required
 def rings():
@@ -1140,6 +1859,15 @@ def ring_view(ring_id):
         args.append(tube)
     fibers = layout_fibers(con, sql, args)
     colors = con.execute("SELECT * FROM color_codes ORDER BY position").fetchall()
+    cabinets = con.execute(
+        """SELECT fdts.*,
+                  (SELECT GROUP_CONCAT(DISTINCT cabinet_agents.agent_name)
+                     FROM cabinet_agents WHERE cabinet_agents.fdt_id = fdts.id) AS agent_names
+           FROM fdts
+           WHERE fdts.ring_code = ?
+           ORDER BY fdts.code""",
+        (ring["code"],),
+    ).fetchall()
     con.close()
     return render_template(
         "ring.html",
@@ -1147,6 +1875,7 @@ def ring_view(ring_id):
         tubes=tubes,
         fibers=fibers,
         colors=colors,
+        cabinets=cabinets,
         status=status,
         tube=tube,
     )
@@ -1248,10 +1977,18 @@ def fdt_view(fdt_id):
     ring = None
     if cabinet["source"] == "layout":
         fibers = layout_fibers(con, "layout_fibers.fdt_id = ?", (fdt_id,))
-        if cabinet["ring_code"]:
-            ring = con.execute(
-                "SELECT id, code FROM rings WHERE code = ?", (cabinet["ring_code"],)
-            ).fetchone()
+    if cabinet["ring_code"]:
+        ring = con.execute(
+            "SELECT id, code, feeder_color FROM rings WHERE code = ?", (cabinet["ring_code"],)
+        ).fetchone()
+    agents = coverage.agents_for_fdt(con, fdt_id)
+    agent_rows = []
+    for agent in agents:
+        item = dict(agent)
+        item["fat_label"] = coverage.format_fat_ranges(
+            coverage.parse_fat_numbers(agent["fat_numbers"])
+        )
+        agent_rows.append(item)
     con.close()
     main_ports = [port for port in ports if port["lane"] == "main"]
     backup_ports = [port for port in ports if port["lane"] == "backup"]
@@ -1263,6 +2000,7 @@ def fdt_view(fdt_id):
         poles=poles,
         fibers=fibers,
         ring=ring,
+        agents=agent_rows,
     )
 
 
@@ -1279,6 +2017,7 @@ def missing(_error):
 def create_app():
     password_hash = hashlib.sha256(b"ftth123").hexdigest()
     db.init(password_hash)
+    sync_clients.start_auto_sync()
     return app
 
 

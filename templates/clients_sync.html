@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}مزامنة المستخدمين{% endblock %}
+{% block top_title %}مزامنة المستخدمين{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>مزامنة المستخدمين</h1>
+    <p>الريسيلر من SAS، وحسابات المكاتب من CMS. الاسم يطابق FDT 38 و FDT-38 و FDT 38.</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('clients') }}">رجوع</a>
+</header>
+
+<section class="stats">
+  <article><span>الحالة</span><strong>{{ "جارية" if state.running else "جاهزة" }}</strong></article>
+  <article><span>أضيف</span><strong>{{ state.added or 0 }}</strong></article>
+  <article><span>حُدّث</span><strong>{{ state.updated or 0 }}</strong></article>
+  <article><span>آخر تشغيل</span><strong>{{ state.finished_at or state.started_at or "—" }}</strong></article>
+</section>
+{% if state.message %}
+<p class="desc">{{ state.message }}</p>
+{% endif %}
+<p class="desc">
+  {% if auto_sync %}
+  الجلب التلقائي يعمل كل {{ auto_interval }} دقيقة أثناء تشغيل النظام.
+  {% else %}
+  الجلب التلقائي متوقف.
+  {% endif %}
+</p>
+
+<form method="post" class="card form-grid">
+  <input type="hidden" name="action" value="account">
+  {% if edit_account %}
+  <input type="hidden" name="account_id" value="{{ edit_account.id }}">
+  {% endif %}
+  <label>نوع الحساب
+    <select name="type_sas" required>
+      <option value="SAS" {{ "selected" if edit_account and edit_account.type_sas == "SAS" }}>ريسيلر SAS</option>
+      <option value="CMS_JAZIRA" {{ "selected" if edit_account and edit_account.type_sas == "CMS_JAZIRA" }}>مكتب CMS</option>
+    </select>
+  </label>
+  <label>اسم المستخدم<input name="username" value="{{ edit_account.username if edit_account else '' }}" required></label>
+  <label>كلمة المرور<input name="password" type="password" autocomplete="new-password" placeholder="{{ 'اتركها فارغة للإبقاء عليها' if edit_account else '' }}" {{ "" if edit_account else "required" }}></label>
+  <label>الرابط<input name="link" dir="ltr" value="{{ edit_account.link if edit_account else default_sas_link }}"></label>
+  <label>التسمية<input name="label" value="{{ edit_account.label if edit_account else '' }}"></label>
+  <label>المكتب
+    <select name="office_id">
+      <option value="">بدون مكتب</option>
+      {% for office in offices %}
+      <option value="{{ office.id }}" {{ "selected" if edit_account and edit_account.office_id == office.id }}>{{ office.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">{{ "حفظ التعديل" if edit_account else "إضافة حساب" }}</button>
+  {% if edit_account %}
+  <a class="btn ghost" href="{{ url_for('clients_sync') }}">إلغاء</a>
+  {% endif %}
+</form>
+
+<form method="post" class="card form-grid">
+  <label>الحساب
+    <select name="account_id">
+      <option value="">كل الحسابات</option>
+      {% for account in accounts %}
+      <option value="{{ account.id }}">{{ account.username }} · {{ "ريسيلر" if account.type_sas == "SAS" else "مكتب" }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>المكتب لهذا الحساب
+    <select name="office_id">
+      <option value="">بدون تغيير</option>
+      {% for office in offices %}
+      <option value="{{ office.id }}">{{ office.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" name="action" value="office" class="ghost">حفظ المكتب</button>
+  <button type="submit" name="action" value="sync" {{ "disabled" if state.running }}>بدء المزامنة</button>
+</form>
+
+<section class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>الحساب</th>
+        <th>النوع</th>
+        <th>الرابط</th>
+        <th>المكتب</th>
+        <th>الحالة</th>
+        <th>آخر مزامنة</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for account in accounts %}
+      <tr>
+        <td>{{ account.username }}</td>
+        <td>{{ "ريسيلر" if account.type_sas == "SAS" else "مكتب" }}</td>
+        <td dir="ltr">{{ account.link }}</td>
+        <td>{{ account.office_name or "—" }}</td>
+        <td>{{ "مفعّل" if account.connection_sas else "متوقف" }}</td>
+        <td>{{ account.last_sync_note or "—" }}<small>{{ account.last_sync_at or "" }}</small></td>
+        <td>
+          <a href="{{ url_for('clients_sync', edit=account.id) }}">تعديل</a>
+          <form method="post" style="display:inline">
+            <input type="hidden" name="account_id" value="{{ account.id }}">
+            <button type="submit" name="action" value="toggle" class="ghost">{{ "إيقاف" if account.connection_sas else "تفعيل" }}</button>
+            <button type="submit" name="action" value="delete" class="ghost">حذف</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">لا توجد حسابات. أضف حساب ريسيلر أو حساب مكتب من النموذج أعلاه.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if state.notes %}
+<section class="card">
+  <h2>آخر النتائج</h2>
+  <ul class="plain">
+    {% for note in state.notes %}
+    <li>{{ note }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

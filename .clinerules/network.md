@@ -60,3 +60,11 @@
 - FDT: Fiber distribution terminal
 - FAT: Fiber access terminal
 - FAT linked to FDT
+- Ring feeder colors: ring 1 أصفر (FDT 1–15, 25–31, 43), ring 2 بنفسجي (16–24), ring 3 أحمر (32–42)
+- Extra red cabinets 44–46 and 87–90 keep feeder أحمر without joining the layout ring fiber map
+- Cabinet coverage can be shared: each agent owns a FAT range inside the same FDT
+- `/coverage` groups cabinets by ring feeder color, extra red cabinets outside ring 3, and Bnook, then lists agents with their cabinets
+- Bnook cabinets are a separate numbering set from Sha3b
+- Coverage area comes from the Excel area column; feeder `bnook` is used only when area is empty
+- An unnumbered `FDT FAT` block belongs to leftover cabinets in that row after numbered FDT blocks are assigned; if no leftover cabinet remains, the unnumbered block is skipped
+- A spaced hyphen such as `9 -11` or `31 -33` is a FAT range when the numbers ascend by more than 1

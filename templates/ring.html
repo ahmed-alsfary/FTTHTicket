@@ -4,7 +4,10 @@
 <header class="page-head">
   <div>
     <h1>{{ ring.code }}</h1>
-    <p>{{ ring.core_count }} Core · {{ ring.tube_count }} Feeder tube · 12 Fiber لكل tube · {{ ring.live_count }} Active · {{ ring.dark_count }} Backup · {{ ring.live_pct }}%</p>
+    <p>
+      {% if ring.feeder_color %}<span class="swatch" style="background: {{ feeder_colors.get(ring.feeder_color, '#94a3b8') }}"></span> فيدر {{ ring.feeder_color }} · {% endif %}
+      {{ ring.core_count }} Core · {{ ring.tube_count }} Feeder tube · 12 Fiber لكل tube · {{ ring.live_count }} Active · {{ ring.dark_count }} Backup · {{ ring.live_pct }}%
+    </p>
     <p>{{ ring.odf_names }} · {{ ring.olt_names }}</p>
   </div>
     <a class="btn" href="{{ url_for('rings') }}">كل Ring</a>
@@ -14,8 +17,24 @@
   <h2>ألوان الرنك الكاملة</h2>
   {% include "color_cards.html" %}
 </section>
-  <a class="btn" href="{{ url_for('rings') }}">كل Ring</a>
-</header>
+
+<section class="card">
+  <h2>كابينات الرنك والوكلاء</h2>
+  <table>
+    <thead><tr><th>الكابينة</th><th>الفيدر</th><th>الوكلاء</th></tr></thead>
+    <tbody>
+      {% for cabinet in cabinets %}
+      <tr>
+        <td><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a></td>
+        <td>{{ cabinet.feeder_color or ring.feeder_color or "—" }}</td>
+        <td>{{ cabinet.agent_names or "—" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">لا توجد كابينات على هذا الرنك</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
 
 <section class="card">
   <h2>Feeder tube</h2>

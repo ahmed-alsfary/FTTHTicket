@@ -13,6 +13,29 @@
   <a class="btn" href="{{ url_for('ticket_new') }}">تكت جديد</a>
 </header>
 
+<section class="dash-kpis">
+  <article>
+    <span>المستخدمين</span>
+    <strong>{{ clients_total }}</strong>
+    <small><a href="{{ url_for('clients') }}">عرض الكل</a></small>
+  </article>
+  <article class="ok">
+    <span>فعال</span>
+    <strong>{{ clients_active }}</strong>
+    <small>{{ clients_online }} متصل الآن</small>
+  </article>
+  <article class="bad">
+    <span>منتهي</span>
+    <strong>{{ clients_expired }}</strong>
+    <small>اشتراك منتهٍ في عيّنة الاختبار</small>
+  </article>
+  <article>
+    <span>متصل</span>
+    <strong>{{ clients_online }}</strong>
+    <small>حالة is_online</small>
+  </article>
+</section>
+
 {% if rings %}
 <section class="dash-kpis">
   <article>

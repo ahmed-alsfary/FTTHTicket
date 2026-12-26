@@ -307,8 +307,17 @@ th { color: var(--text-secondary); font-size: 13px; font-weight: 700; }
 .fiber-table td, .fiber-table th { white-space: nowrap; }
 .filters, .form-grid, .stack { display: grid; gap: 10px; }
 .filters { grid-template-columns: 2fr 1fr 1fr auto; align-items: end; margin-bottom: 14px; }
+.clients-filters { grid-template-columns: 2fr repeat(4, 1fr) auto; }
+.pager { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
+label.check { display: flex; align-items: center; gap: 8px; }
+label.check input { width: auto; }
+.pill.online, .pill.active { background: var(--ok-bg); color: var(--ok); }
+.pill.expired, .pill.suspended { background: var(--bad-bg); color: var(--bad); }
+.pill.offline, .pill.unknown { background: var(--primary-soft-2); color: var(--text-secondary); }
 .form-grid { grid-template-columns: repeat(3, 1fr); margin-bottom: 14px; }
 .form-grid .wide { grid-column: 1 / -1; }
+.search-select { display: grid; gap: 6px; }
+.search-select select { min-height: 44px; }
 label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
 input, select, textarea {
   width: 100%;
@@ -390,8 +399,51 @@ button.ghost:hover, .ghost:hover { background: var(--primary-soft); }
 .login .label { opacity: 1; }
 .login .brand small { color: var(--text-secondary); }
 
+.coverage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.coverage-stats { grid-template-columns: repeat(5, 1fr); }
+.coverage-stat {
+  display: block;
+  color: inherit;
+  background: var(--surface-bg);
+  border: 1px solid var(--surface-border-strong);
+  border-top: 4px solid var(--feeder, var(--primary-color));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+}
+.coverage-stat:hover { border-color: var(--feeder, var(--primary-color)); }
+.coverage-stat span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.coverage-stat strong { display: block; font-size: 28px; margin-top: 6px; }
+.coverage-stat small { display: block; color: var(--text-secondary); font-size: 12px; font-weight: 600; margin-top: 2px; }
+.coverage-card {
+  margin-bottom: 16px;
+  border-top: 4px solid var(--feeder, var(--surface-border-strong));
+  scroll-margin-top: 88px;
+}
+.coverage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.coverage-head h2 { margin: 0; display: inline-flex; align-items: center; gap: 8px; }
+.coverage-head .desc { flex: 1; }
+.coverage-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.coverage-pills .pill { text-decoration: none; }
+.nowrap { white-space: nowrap; }
+a.pill:hover { color: var(--primary-color); }
+
 @media (max-width: 980px) {
-  .split, .stats, .filters, .form-grid, .facts, .ports, .fibers, .dash-kpis, .ring-grid, .color-cards { grid-template-columns: repeat(2, 1fr); }
+  .split, .stats, .coverage-stats, .filters, .clients-filters, .form-grid, .facts, .ports, .fibers, .dash-kpis, .ring-grid, .color-cards { grid-template-columns: repeat(2, 1fr); }
   .side {
     top: 0;
     left: 0;

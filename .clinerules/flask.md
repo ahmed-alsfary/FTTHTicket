@@ -15,9 +15,11 @@ app.config["TEMPLATES_AUTO_RELOAD"] = True
 ```
 
 ### Routes (20+)
-- Dashboard, tickets, departments, employees
+- Dashboard, tickets, clients, client sync, departments, employees
 - Shifts, schedule, attendance, leaves, overtime
-- Network planning (fdts, fats, olts, rings, odf)
+- Network planning (fdts, fats, olts, rings, odf, coverage)
+
+`create_app()` starts automatic user sync. While Flask is running, SAS/CMS accounts are fetched every 60 minutes from local `office_accounts`.
 
 ### Decorators
 - `@login_required` - Authentication check

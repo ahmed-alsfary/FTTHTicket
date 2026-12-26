@@ -34,6 +34,8 @@
 2. Set status to `open`
 3. Assign to department, leader, or employee
 4. Set priority level
+5. Optionally link `tickets.client_id` to a service user (`clients`)
+6. The client select on ticket create is searchable by name, phone, or username, and fills name, phone, and matching FDT/FAT
 
 ## Ticket Flow
 
@@ -48,3 +50,5 @@ open → assigned → progress → closed
 | `open` | مجدول |
 | `doing` | جارٍ |
 | `done` | منجز |
+
+Admin and leader can convert an open ticket to a work schedule item. Conversion creates a `work_items` row linked to the ticket, assigns the chosen employee, and moves `open`/`assigned` tickets to `progress`.
