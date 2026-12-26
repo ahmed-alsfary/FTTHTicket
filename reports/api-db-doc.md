@@ -45,8 +45,12 @@ FTTHTicket is a Flask-based web application with **no external API**. All functi
 | `/login` | GET/POST | Public | Login page |
 | `/logout` | POST | Authenticated | Logout |
 | `/tickets` | GET | Authenticated | Ticket list |
-| `/tickets/new` | GET/POST | Authenticated | Create ticket |
-| `/tickets/<id>` | GET/POST | Authenticated | View/update ticket |
+| `/tickets/new` | GET/POST | Authenticated | Create ticket with searchable client select |
+| `/tickets/<id>` | GET/POST | Authenticated | View/update ticket and convert it to work schedule |
+| `/clients` | GET | Authenticated | Service users list (المستخدمين) |
+| `/clients/new` | GET/POST | admin/leader | Create service user |
+| `/clients/<id>` | GET/POST | Authenticated | View/update/hide service user |
+| `/clients/sync` | GET/POST | admin | Manage local SAS/CMS accounts and sync users automatically or manually |
 | `/departments` | GET/POST | Authenticated | Manage departments |
 | `/employees` | GET/POST | Authenticated | Manage employees |
 | `/shifts` | GET/POST | Authenticated | Shift management |
@@ -67,6 +71,7 @@ FTTHTicket is a Flask-based web application with **no external API**. All functi
 | `/odf` | GET | Authenticated | ODF list |
 | `/odf/<id>` | GET | Authenticated | ODF details |
 | `/fdt/<id>` | GET/POST | Authenticated | FDT cabinet details |
+| `/coverage` | GET | Authenticated | Ring, feeder color, cabinet, and agent coverage |
 
 ---
 
@@ -80,11 +85,12 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 **Connection Settings**:
 - SQLite with row factory for dictionary access
 - Foreign keys enforced (`PRAGMA foreign_keys = ON`)
+- After migrate/commit and connection close, original `data/ftth.db-journal` bytes are restored
 - Auto-creates data directory if missing
 
 ### Schema Overview
 
-**Total Tables**: 25+ tables
+**Total Tables**: 31 tables
 
 #### Core Tables
 
@@ -93,6 +99,11 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 | `departments` | Department info | id, name, code |
 | `employees` | Employee info | id, name, role, department_id, leader_id |
 | `users` | Auth users | id, username, password_hash, employee_id |
+| `clients` | Service users (المستخدمين) | id, name, phone, username, is_ftth, office_id |
+| `client_offices` | Subscriber offices | id, name |
+| `office_accounts` | Local SAS reseller and CMS office login accounts | id, type_sas, link, username, office_id |
+| `remote_fdts` | CMS FDT id mapping | source, remote_id, local_id |
+| `remote_fats` | CMS FAT id mapping | source, remote_id, local_id |
 | `shifts` | Shift schedules | id, name, start_time, end_time |
 | `shift_assignments` | Employee shift assignments | employee_id, shift_id, work_date |
 
@@ -100,7 +111,7 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 
 | Table | Description | Key Fields |
 |-------|-------------|------------|
-| `tickets` | Service tickets | id, code, customer, status, priority, department_id, leader_id, assignee_id |
+| `tickets` | Service tickets | id, code, customer, client_id, status, priority, department_id, leader_id, assignee_id |
 | `ticket_notes` | Ticket notes | id, ticket_id, employee_id, note, created_at |
 | `work_items` | Work assignments | id, ticket_id, employee_id, work_date, status |
 
@@ -116,12 +127,13 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 
 | Table | Description | Key Fields |
 |-------|-------------|------------|
-| `fdts` | Fiber cabinets | id, code, name, area, core_count, tube_count |
+| `fdts` | Fiber cabinets | id, code, name, area, ring_code, feeder_color, core_count, tube_count |
 | `fats` | Fiber access terminals | id, code, name, area, fdt_id |
+| `cabinet_agents` | Agent ownership of cabinets and FAT ranges | id, fdt_id, office_id, agent_name, sas_user, fat_numbers |
 | `fdt_ports` | Cabinet port assignments | id, fdt_id, lane, port_no, status |
 | `olts` | Optical line terminals | id, code, name, board_count, port_count |
 | `olt_boards` | OLT board configurations | id, olt_id, code, port_count |
-| `rings` | Fiber rings | id, code, core_count, tube_count |
+| `rings` | Fiber rings | id, code, feeder_color, core_count, tube_count |
 | `odfs` | Optical distribution frames | id, code, core_count |
 | `layout_tubes` | Layout tube info | id, ring_id, tube_no, fiber_count |
 | `layout_fibers` | Fiber connections | id, ring_id, core_no, tube_id, fdt_id, olt_id |
@@ -130,3 +142,5 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 | `cable_fibers` | Fiber in cable | id, tube_id, fiber_no |
 | `color_codes` | Fiber color codes | position, fiber_name, color_en, color_ar |
 | `layout_meta` | Layout metadata | key, value |
+
+Runtime data lives in SQLite. Old MySQL is used only once to copy structure and sample data (`layout_meta.legacy_imported` and `clients_imported`). After that, user sync reads local `office_accounts` and talks to SAS/CMS directly. Automatic sync runs every 60 minutes while Flask is up.

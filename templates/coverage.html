@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}تغطية الوكلاء{% endblock %}
+{% block top_title %}تغطية الوكلاء{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>تغطية الوكلاء</h1>
+    <p>كل رنك ولون الفيدر والكابينات التابعة له، ثم الوكيل وأعمدة FAT داخل الكابينة</p>
+  </div>
+  <div class="coverage-actions">
+    <a class="btn" href="{{ url_for('rings') }}">Ring</a>
+    <a class="btn" href="{{ url_for('fdts') }}">FDT</a>
+  </div>
+</header>
+
+<section class="stats coverage-stats">
+  {% for ring in rings %}
+  <a class="coverage-stat" href="#ring-{{ ring.id }}" style="--feeder: {{ feeder_colors.get(ring.feeder_color, '#94a3b8') }}">
+    <span><i class="swatch" style="background: {{ feeder_colors.get(ring.feeder_color, '#94a3b8') }}"></i> {{ ring.code }} · {{ ring.feeder_color or "—" }}</span>
+    <strong>{{ ring_cabinets.get(ring.code, [])|length }}</strong>
+    <small>كابينة</small>
+  </a>
+  {% endfor %}
+  <a class="coverage-stat" href="#extra-red" style="--feeder: {{ feeder_colors.get('أحمر', '#94a3b8') }}">
+    <span><i class="swatch" style="background: {{ feeder_colors.get('أحمر', '#94a3b8') }}"></i> أحمر خارج الرنك</span>
+    <strong>{{ extra_red|length }}</strong>
+    <small>كابينة</small>
+  </a>
+  <a class="coverage-stat" href="#bnook" style="--feeder: {{ feeder_colors.get('بنوك', '#94a3b8') }}">
+    <span><i class="swatch" style="background: {{ feeder_colors.get('بنوك', '#94a3b8') }}"></i> البنوك</span>
+    <strong>{{ bnook|length }}</strong>
+    <small>كابينة مستقلة</small>
+  </a>
+</section>
+
+{% for ring in rings %}
+<section class="card coverage-card" id="ring-{{ ring.id }}" style="--feeder: {{ feeder_colors.get(ring.feeder_color, '#94a3b8') }}">
+  <div class="coverage-head">
+    <h2>
+      <span class="swatch" style="background: {{ feeder_colors.get(ring.feeder_color, '#94a3b8') }}"></span>
+      {{ ring.code }}
+    </h2>
+    <p class="desc">فيدر {{ ring.feeder_color or "—" }} · {{ ring_cabinets.get(ring.code, [])|length }} كابينة</p>
+    <a href="{{ url_for('ring_view', ring_id=ring.id) }}">عرض الرنك</a>
+  </div>
+  <table>
+    <thead><tr><th>الكابينة</th><th>الفيدر</th><th>الوكلاء</th><th>العدد</th></tr></thead>
+    <tbody>
+      {% for cabinet in ring_cabinets.get(ring.code, []) %}
+      <tr>
+        <td class="nowrap"><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a></td>
+        <td class="nowrap">
+          {% if cabinet.feeder_color %}
+          <span class="swatch" style="background: {{ feeder_colors.get(cabinet.feeder_color, '#94a3b8') }}"></span>
+          {{ cabinet.feeder_color }}
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if cabinet.agent_names %}
+          <div class="coverage-pills">
+            {% for name in cabinet.agent_names.split('، ') %}
+            <span class="pill">{{ name }}</span>
+            {% endfor %}
+          </div>
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ cabinet.agent_count or 0 }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">لا توجد كابينات على هذا الرنك</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+
+<section class="card coverage-card" id="extra-red" style="--feeder: {{ feeder_colors.get('أحمر', '#94a3b8') }}">
+  <div class="coverage-head">
+    <h2>
+      <span class="swatch" style="background: {{ feeder_colors.get('أحمر', '#94a3b8') }}"></span>
+      فيدر أحمر خارج رنك 3
+    </h2>
+    <p class="desc">{{ extra_red|length }} كابينة · 44–46 و87–90</p>
+  </div>
+  <table>
+    <thead><tr><th>الكابينة</th><th>الفيدر</th><th>الوكلاء</th><th>العدد</th></tr></thead>
+    <tbody>
+      {% for cabinet in extra_red %}
+      <tr>
+        <td class="nowrap"><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a></td>
+        <td class="nowrap"><span class="swatch" style="background: {{ feeder_colors.get('أحمر', '#94a3b8') }}"></span> أحمر</td>
+        <td>
+          {% if cabinet.agent_names %}
+          <div class="coverage-pills">
+            {% for name in cabinet.agent_names.split('، ') %}
+            <span class="pill">{{ name }}</span>
+            {% endfor %}
+          </div>
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ cabinet.agent_count or 0 }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">لا توجد كابينات حمراء إضافية</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card coverage-card" id="bnook" style="--feeder: {{ feeder_colors.get('بنوك', '#94a3b8') }}">
+  <div class="coverage-head">
+    <h2>
+      <span class="swatch" style="background: {{ feeder_colors.get('بنوك', '#94a3b8') }}"></span>
+      البنوك
+    </h2>
+    <p class="desc">{{ bnook|length }} كابينة · أرقام البنوك مستقلة عن كابينات الشعب</p>
+  </div>
+  <table>
+    <thead><tr><th>الكابينة</th><th>الفيدر</th><th>الوكلاء</th><th>العدد</th></tr></thead>
+    <tbody>
+      {% for cabinet in bnook %}
+      <tr>
+        <td class="nowrap"><a href="{{ url_for('fdt_view', fdt_id=cabinet.id) }}">{{ cabinet.code }}</a></td>
+        <td class="nowrap"><span class="swatch" style="background: {{ feeder_colors.get('بنوك', '#94a3b8') }}"></span> بنوك</td>
+        <td>
+          {% if cabinet.agent_names %}
+          <div class="coverage-pills">
+            {% for name in cabinet.agent_names.split('، ') %}
+            <span class="pill">{{ name }}</span>
+            {% endfor %}
+          </div>
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ cabinet.agent_count or 0 }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">لا توجد كابينات بنوك</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card coverage-card" id="agents">
+  <div class="coverage-head">
+    <h2>الوكلاء والكابينات</h2>
+    <p class="desc">كل وكيل حسب نوع الحساب والمكتب، مع الكابينات التابعة له</p>
+  </div>
+  <table>
+    <thead><tr><th>الوكيل</th><th>المكتب</th><th>النوع</th><th>العدد</th><th>الكابينات</th></tr></thead>
+    <tbody>
+      {% for agent in agents %}
+      <tr>
+        <td>{{ agent.agent_name }}</td>
+        <td>{{ agent.office_name or "—" }}</td>
+        <td>{% if agent.account_type %}<span class="pill">{{ agent.account_type }}</span>{% else %}—{% endif %}</td>
+        <td>{{ agent.cabinet_count }}</td>
+        <td>
+          {% if agent.cabinet_codes %}
+          <div class="coverage-pills">
+            {% for code in agent.cabinet_codes.split('، ') %}
+              {% if cabinet_ids.get(code) %}
+              <a class="pill" href="{{ url_for('fdt_view', fdt_id=cabinet_ids[code]) }}">{{ code }}</a>
+              {% else %}
+              <span class="pill">{{ code }}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">لا يوجد ربط وكلاء</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

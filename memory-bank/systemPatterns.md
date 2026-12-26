@@ -19,7 +19,9 @@
    - Connection management
    - Migration helpers
    - CSV data import
+   - One-time read-only MySQL copy for `clients` and office accounts
    - Seed data population
+   - Runtime user sync uses local `office_accounts` only
 
 3. **Template Layer** (templates/)
    - HTML rendering
@@ -97,16 +99,27 @@ def inject():
 4. Establish relationships between entities
 ```
 
+### User Sync Flow
+```
+1. One-time copy of office accounts and sample clients into SQLite
+2. Runtime reads local office_accounts only
+3. SAS reseller sync adds/updates users and status
+4. CMS office sync assigns office and FDT/FAT
+5. Automatic sync runs every 60 minutes while Flask is up
+```
+
 ## Database Connection Pattern
 
 ```python
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, factory=Connection)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     return con
 ```
+
+After the last connection closes, the original `data/ftth.db-journal` bytes are restored.
 
 ## Authorization Pattern
 

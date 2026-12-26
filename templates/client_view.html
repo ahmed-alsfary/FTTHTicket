@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block top_title %}تفاصيل المستخدم{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>{{ client.name }}</h1>
+    <p>{{ client.phone or "بدون هاتف" }} · {{ client.username or "بدون يوزر" }} · {{ client.profile_name or "بدون باقة" }}</p>
+  </div>
+  <div class="top-actions">
+    <span class="pill {{ state_key }}">{{ state_label }}</span>
+    <a class="btn" href="{{ url_for('ticket_new', client_id=client.id) }}">تكت جديد</a>
+  </div>
+</header>
+
+<div class="split">
+  <section class="card">
+    <h2>بيانات المستخدم</h2>
+    <dl class="facts">
+      <div><dt>الهاتف</dt><dd>{{ client.phone or "—" }}</dd></div>
+      <div><dt>هاتف ثاني</dt><dd>{{ client.secondary_phone or "—" }}</dd></div>
+      <div><dt>اليوزر</dt><dd>{{ client.username or "—" }}</dd></div>
+      <div><dt>الباقة</dt><dd>{{ client.profile_name or "—" }}</dd></div>
+      <div><dt>المكتب</dt><dd>{{ client.office_name or "—" }}</dd></div>
+      <div><dt>الوكيل</dt><dd>{{ client.parent_name or "—" }}</dd></div>
+      <div><dt>FDT</dt><dd>{{ client.fdt_value or "—" }}</dd></div>
+      <div><dt>FAT</dt><dd>{{ client.fat or "—" }}</dd></div>
+      <div><dt>Port</dt><dd>{{ client.port or "—" }}</dd></div>
+      <div><dt>ONT</dt><dd>{{ client.ont or "—" }}</dd></div>
+      <div><dt>المنطقة</dt><dd>{{ client.neighborhood or "—" }}</dd></div>
+      <div><dt>المحلة / الزقاق / الدار</dt><dd>{{ client.mahala or "—" }} / {{ client.street or "—" }} / {{ client.house or "—" }}</dd></div>
+      <div><dt>العنوان</dt><dd>{{ client.address or "—" }}</dd></div>
+      <div><dt>أقرب نقطة</dt><dd>{{ client.nearest_point or "—" }}</dd></div>
+      <div><dt>بدء الاشتراك</dt><dd>{{ client.started_at or "—" }}</dd></div>
+      <div><dt>الانتهاء</dt><dd>{{ client.expiration or "—" }}</dd></div>
+      <div><dt>ONU</dt><dd>{{ client.onu_status or "—" }} · {{ client.onu_signal or "—" }}</dd></div>
+      <div><dt>نوع الاشتراك</dt><dd>{{ "وطني" if client.is_ftth else "ريسيلر" }}</dd></div>
+    </dl>
+    <p class="desc">{{ client.notes or "لا توجد ملاحظات" }}</p>
+  </section>
+
+  <section class="card">
+    <h2>تكتات المستخدم</h2>
+    <ul class="plain">
+      {% for ticket in tickets %}
+      <li>
+        <a href="{{ url_for('ticket_view', ticket_id=ticket.id) }}"><strong>{{ ticket.code }}</strong></a>
+        <span>{{ kinds[ticket.kind] }} · {{ statuses[ticket.status] }} · {{ ticket.created_at }}</span>
+      </li>
+      {% else %}
+      <li>لا توجد تكتات لهذا المستخدم</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+{% if g.user.role in ("admin", "leader") %}
+<form method="post" class="card form-grid">
+  <h2 class="wide">تعديل المستخدم</h2>
+  <input type="hidden" name="action" value="update">
+  <label>الاسم<input name="name" value="{{ client.name }}" required></label>
+  <label>اسم الأم<input name="mother_name" value="{{ client.mother_name or '' }}"></label>
+  <label>الهوية<input name="national_id_card" value="{{ client.national_id_card or '' }}"></label>
+  <label>الهاتف<input name="phone" value="{{ client.phone or '' }}"></label>
+  <label>هاتف ثاني<input name="secondary_phone" value="{{ client.secondary_phone or '' }}"></label>
+  <label>اليوزر<input name="username" value="{{ client.username or '' }}"></label>
+  <label>كلمة المرور<input name="password" type="password" value="" autocomplete="new-password" placeholder="اتركها فارغة للإبقاء عليها"></label>
+  <label>المكتب
+    <select name="office_id">
+      <option value="">—</option>
+      {% for office in offices %}
+      <option value="{{ office.id }}" {{ "selected" if client.office_id == office.id }}>{{ office.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>الباقة<input name="profile_name" value="{{ client.profile_name or '' }}"></label>
+  <label>الحالة
+    <select name="status">
+      <option value="Active" {{ "selected" if client.status == "Active" }}>Active</option>
+      <option value="Expired" {{ "selected" if client.status == "Expired" }}>Expired</option>
+    </select>
+  </label>
+  <label>FDT<input name="fdt_value" value="{{ client.fdt_value or '' }}"></label>
+  <label>FAT<input name="fat" value="{{ client.fat or '' }}"></label>
+  <label>Port<input name="port" value="{{ client.port or '' }}"></label>
+  <label>ONT<input name="ont" value="{{ client.ont or '' }}"></label>
+  <label>مزود ONT<input name="ont_vendor" value="{{ client.ont_vendor or '' }}"></label>
+  <label>الوكيل<input name="parent_name" value="{{ client.parent_name or '' }}"></label>
+  <label>بدء الاشتراك<input name="started_at" value="{{ client.started_at or '' }}"></label>
+  <label>الانتهاء<input name="expiration" value="{{ client.expiration or '' }}"></label>
+  <label>المنطقة<input name="neighborhood" value="{{ client.neighborhood or '' }}"></label>
+  <label>المحلة<input name="mahala" value="{{ client.mahala or '' }}"></label>
+  <label>الزقاق<input name="street" value="{{ client.street or '' }}"></label>
+  <label>الدار<input name="house" value="{{ client.house or '' }}"></label>
+  <label>أقرب نقطة<input name="nearest_point" value="{{ client.nearest_point or '' }}"></label>
+  <label class="wide">العنوان<input name="address" value="{{ client.address or '' }}"></label>
+  <label class="check"><input type="checkbox" name="is_ftth" value="1" {{ "checked" if client.is_ftth }}> وطني</label>
+  <label class="check"><input type="checkbox" name="is_online" value="1" {{ "checked" if client.is_online }}> متصل</label>
+  <label class="check"><input type="checkbox" name="is_trial" value="1" {{ "checked" if client.is_trial }}> تجريبي</label>
+  <label class="check"><input type="checkbox" name="is_pending" value="1" {{ "checked" if client.is_pending }}> انتظار</label>
+  <label class="check"><input type="checkbox" name="is_suspended" value="1" {{ "checked" if client.is_suspended }}> موقوف</label>
+  <label class="wide">ملاحظات<textarea name="notes" rows="3">{{ client.notes or '' }}</textarea></label>
+  <button type="submit">حفظ التعديل</button>
+</form>
+{% if g.user.role == "admin" %}
+<form method="post" class="card" onsubmit="return confirm('إخفاء هذا المستخدم؟')">
+  <input type="hidden" name="action" value="delete">
+  <button type="submit" class="ghost">إخفاء المستخدم</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

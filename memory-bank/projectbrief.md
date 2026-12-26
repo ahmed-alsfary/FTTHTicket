@@ -5,6 +5,7 @@
 FTTHTicket is a web-based ticketing and network management system for an FTTH (Fiber to the Home) fiber optic company. It manages:
 
 - **Service tickets** (installation, maintenance, fiber breaks, ONU issues)
+- **Service users** (`clients`; display name المستخدمين)
 - **Network infrastructure** (OLTs, rings, ODFs, FDTs, FATs)
 - **Employee management** and attendance
 - **Shift scheduling** and work assignments
@@ -16,6 +17,7 @@ FTTHTicket is a web-based ticketing and network management system for an FTTH (F
 | Feature | Description |
 |---------|-------------|
 | Ticket Management | Create, track, and resolve service tickets |
+| Service Users | List, view, and edit subscribers; `is_ftth=1` is وطني, `is_ftth=0` is ريسيلر |
 | Network Planning | Manage fiber cabinets, poles, OLTs, rings, ODFs |
 | Employee Management | Manage departments, employees, shifts |
 | Attendance | Track time punches and attendance |

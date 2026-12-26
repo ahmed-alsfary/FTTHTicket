@@ -16,11 +16,12 @@
 
 <section class="card">
   <table>
-    <thead><tr><th>Ring</th><th>ألوان الرنك</th><th>Core</th><th>Feeder tube</th><th>FDT</th><th>ODF</th><th>OLT</th><th>Active</th><th>Backup</th><th>النسبة</th></tr></thead>
+    <thead><tr><th>Ring</th><th>لون الفيدر</th><th>ألوان الرنك</th><th>Core</th><th>Feeder tube</th><th>FDT</th><th>ODF</th><th>OLT</th><th>Active</th><th>Backup</th><th>النسبة</th></tr></thead>
     <tbody>
       {% for row in rows %}
       <tr>
         <td><a href="{{ url_for('ring_view', ring_id=row.id) }}">{{ row.code }}</a><small>{{ row.fdt_names }}</small></td>
+        <td>{% if row.feeder_color %}<span class="swatch" style="background: {{ feeder_colors.get(row.feeder_color, '#94a3b8') }}"></span> {{ row.feeder_color }}{% else %}—{% endif %}</td>
         <td>{% include "color_strip.html" %}</td>
         <td>{{ row.core_count }}</td>
         <td>{{ row.tube_count }}</td>
@@ -32,7 +33,7 @@
         <td>{{ row.live_pct }}%</td>
       </tr>
       {% else %}
-      <tr><td colspan="10">لا يوجد Ring</td></tr>
+      <tr><td colspan="11">لا يوجد Ring</td></tr>
       {% endfor %}
     </tbody>
   </table>

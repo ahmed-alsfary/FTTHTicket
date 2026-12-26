@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}المستخدمين{% endblock %}
+{% block top_title %}المستخدمين{% endblock %}
+{% block body %}
+<header class="page-head">
+  <div>
+    <h1>المستخدمين</h1>
+    <p>مشتركو الخدمة: الوطني أو الريسيلر</p>
+  </div>
+  {% if g.user.role in ("admin", "leader") %}
+  <div class="top-actions">
+    {% if g.user.role == "admin" %}
+    <a class="btn ghost" href="{{ url_for('clients_sync') }}">مزامنة المستخدمين</a>
+    {% endif %}
+    <a class="btn" href="{{ url_for('client_new') }}">مستخدم جديد</a>
+  </div>
+  {% endif %}
+</header>
+
+<section class="stats">
+  <article><span>الكل</span><strong>{{ stats.total }}</strong></article>
+  <article><span>فعال</span><strong>{{ stats.active }}</strong></article>
+  <article><span>منتهي</span><strong>{{ stats.expired }}</strong></article>
+  <article><span>متصل</span><strong>{{ stats.online }}</strong></article>
+  <article><span>نتائج البحث</span><strong>{{ total }}</strong></article>
+</section>
+
+<form class="filters card clients-filters" method="get">
+  <input name="q" value="{{ q }}" placeholder="بحث بالاسم أو الهاتف أو اليوزر أو ONT أو FAT">
+  <select name="status">
+    <option value="">كل الحالات</option>
+    {% for key, label in client_filters.items() %}
+    <option value="{{ key }}" {{ "selected" if status == key }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="office_id">
+    <option value="">كل المكاتب</option>
+    {% for office in offices %}
+    <option value="{{ office.id }}" {{ "selected" if office_id == office.id|string }}>{{ office.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="profile_name">
+    <option value="">كل الباقات</option>
+    {% for profile in profiles %}
+    <option value="{{ profile }}" {{ "selected" if profile_name == profile }}>{{ profile }}</option>
+    {% endfor %}
+  </select>
+  <select name="fdt_value">
+    <option value="">كل FDT</option>
+    {% for fdt in fdts %}
+    <option value="{{ fdt }}" {{ "selected" if fdt_value == fdt }}>{{ fdt }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">تصفية</button>
+</form>
+
+<section class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>المستخدم</th>
+        <th>الحالة</th>
+        <th>النوع</th>
+        <th>الباقة</th>
+        <th>FDT / FAT</th>
+        <th>المكتب</th>
+        <th>الانتهاء</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      {% set state = client_state(row) %}
+      <tr>
+        <td>
+          <a href="{{ url_for('client_view', client_id=row.id) }}">{{ row.name }}</a>
+          <small>{{ row.phone or "—" }} · {{ row.username or "بدون يوزر" }}</small>
+        </td>
+        <td><span class="pill {{ state[0] }}">{{ state[1] }}</span></td>
+        <td>{{ "وطني" if row.is_ftth else "ريسيلر" }}</td>
+        <td>{{ row.profile_name or "—" }}</td>
+        <td>{{ row.fdt_value or "—" }}<small>{{ row.fat or "—" }} · {{ row.port or "—" }}</small></td>
+        <td>{{ row.office_name or "—" }}</td>
+        <td>{{ row.expiration or "—" }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">لا يوجد مستخدمون مطابقون</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="pager">
+    {% if page > 1 %}
+    <a class="ghost btn" href="{{ url_for('clients', q=q, status=status, office_id=office_id, profile_name=profile_name, fdt_value=fdt_value, page=page-1) }}">السابق</a>
+    {% endif %}
+    <span>صفحة {{ page }} من {{ pages }}</span>
+    {% if page < pages %}
+    <a class="ghost btn" href="{{ url_for('clients', q=q, status=status, office_id=office_id, profile_name=profile_name, fdt_value=fdt_value, page=page+1) }}">التالي</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

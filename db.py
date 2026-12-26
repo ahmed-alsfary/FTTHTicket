@@ -1,10 +1,108 @@
 import csv
+import logging
+import os
 import sqlite3
+import threading
+import weakref
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 LAYOUT_DIR = Path(__file__).resolve().parent / "data" / "layout"
+JOURNAL_MAGIC = bytes.fromhex("d9d505f920a163d7")
+log = logging.getLogger(__name__)
+MYSQL_CONFIG = {
+    "host": os.environ.get("FTTH_MYSQL_HOST", "127.0.0.1"),
+    "port": int(os.environ.get("FTTH_MYSQL_PORT", "3306")),
+    "user": os.environ.get("FTTH_MYSQL_USER", "root"),
+    "password": os.environ.get("FTTH_MYSQL_PASSWORD", ""),
+    "database": os.environ.get("FTTH_MYSQL_DATABASE", "ftth_storm_db"),
+}
+CLIENT_SAMPLE_QUERIES = (
+    """SELECT * FROM agents
+       WHERE deleted_at IS NULL AND status = 'Active' AND is_online = 1
+         AND phone IS NOT NULL AND phone != '' AND fdt_value IS NOT NULL
+       ORDER BY id DESC LIMIT 40""",
+    """SELECT * FROM agents
+       WHERE deleted_at IS NULL AND status = 'Active' AND is_online = 0
+         AND phone IS NOT NULL AND phone != '' AND fdt_value IS NOT NULL
+       ORDER BY id DESC LIMIT 40""",
+    """SELECT * FROM agents
+       WHERE deleted_at IS NULL AND status = 'Expired'
+         AND phone IS NOT NULL AND phone != '' AND fdt_value IS NOT NULL
+       ORDER BY id DESC LIMIT 40""",
+    """SELECT * FROM agents
+       WHERE deleted_at IS NULL AND (status IS NULL OR is_suspended = 1)
+         AND phone IS NOT NULL AND phone != ''
+       ORDER BY id DESC LIMIT 20""",
+    """SELECT * FROM agents
+       WHERE deleted_at IS NULL AND office_id IS NOT NULL
+       ORDER BY id DESC LIMIT 20""",
+)
+CLIENT_COLUMNS = (
+    "id",
+    "ftth_id",
+    "ftth_uuid",
+    "sas_id",
+    "name",
+    "mother_name",
+    "national_id_card",
+    "phone",
+    "secondary_phone",
+    "username",
+    "password",
+    "office_id",
+    "city_id",
+    "fdt_id",
+    "port",
+    "fat_id",
+    "port_id",
+    "profile_id",
+    "cabin_number",
+    "tel_number",
+    "notes",
+    "ont",
+    "ont_vendor",
+    "fdt_value",
+    "fat",
+    "status",
+    "mac_address",
+    "ip_address",
+    "is_trial",
+    "is_pending",
+    "is_suspended",
+    "address",
+    "neighborhood",
+    "mahala",
+    "street",
+    "house",
+    "nearest_point",
+    "latitude",
+    "longitude",
+    "created_at",
+    "updated_at",
+    "deleted_at",
+    "profile_name",
+    "profile_card",
+    "parent_name",
+    "expiration",
+    "started_at",
+    "first_started_at",
+    "office_account_id",
+    "is_ftth",
+    "is_online",
+    "onu_status",
+    "onu_last_status_change",
+    "onu_signal",
+    "onu_signal_in",
+    "onu_signal_out",
+    "distance",
+    "last_send_whatsapp_at",
+)
+
+_journal_lock = threading.Lock()
+_open_connections = 0
+_journal_snapshot = None
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS departments (
@@ -151,7 +249,8 @@ CREATE TABLE IF NOT EXISTS fdts (
     board_names TEXT DEFAULT '',
     live_count INTEGER NOT NULL DEFAULT 0,
     dark_count INTEGER NOT NULL DEFAULT 0,
-    live_pct REAL NOT NULL DEFAULT 0
+    live_pct REAL NOT NULL DEFAULT 0,
+    feeder_color TEXT DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS fats (
@@ -200,8 +299,24 @@ CREATE TABLE IF NOT EXISTS rings (
     olt_names TEXT DEFAULT '',
     live_count INTEGER NOT NULL DEFAULT 0,
     dark_count INTEGER NOT NULL DEFAULT 0,
-    live_pct REAL NOT NULL DEFAULT 0
+    live_pct REAL NOT NULL DEFAULT 0,
+    feeder_color TEXT DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS cabinet_agents (
+    id INTEGER PRIMARY KEY,
+    fdt_id INTEGER NOT NULL,
+    office_id INTEGER,
+    agent_name TEXT NOT NULL,
+    sas_user TEXT DEFAULT '',
+    account_type TEXT DEFAULT '',
+    fat_spec TEXT DEFAULT '',
+    fat_numbers TEXT DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'excel',
+    FOREIGN KEY (fdt_id) REFERENCES fdts(id),
+    FOREIGN KEY (office_id) REFERENCES client_offices(id)
+);
+CREATE INDEX IF NOT EXISTS idx_cabinet_agents_fdt ON cabinet_agents(fdt_id);
 
 CREATE TABLE IF NOT EXISTS odfs (
     id INTEGER PRIMARY KEY,
@@ -328,15 +443,133 @@ CREATE TABLE IF NOT EXISTS cable_fibers (
     UNIQUE (tube_id, fiber_in_tube),
     FOREIGN KEY (tube_id) REFERENCES cable_tubes(id)
 );
+
+CREATE TABLE IF NOT EXISTS client_offices (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clients (
+    id INTEGER PRIMARY KEY,
+    ftth_id TEXT,
+    ftth_uuid TEXT,
+    sas_id TEXT,
+    name TEXT NOT NULL,
+    mother_name TEXT,
+    national_id_card TEXT,
+    phone TEXT,
+    secondary_phone TEXT,
+    username TEXT,
+    password TEXT,
+    office_id INTEGER,
+    city_id INTEGER,
+    fdt_id INTEGER,
+    port TEXT,
+    fat_id TEXT,
+    port_id TEXT,
+    profile_id TEXT,
+    cabin_number TEXT,
+    tel_number TEXT,
+    notes TEXT,
+    ont TEXT,
+    ont_vendor TEXT,
+    fdt_value TEXT,
+    fat TEXT,
+    status TEXT,
+    mac_address TEXT,
+    ip_address TEXT,
+    is_trial INTEGER NOT NULL DEFAULT 0,
+    is_pending INTEGER NOT NULL DEFAULT 0,
+    is_suspended INTEGER NOT NULL DEFAULT 0,
+    address TEXT,
+    neighborhood TEXT,
+    mahala TEXT,
+    street INTEGER,
+    house INTEGER,
+    nearest_point TEXT,
+    latitude TEXT,
+    longitude TEXT,
+    created_at TEXT,
+    updated_at TEXT,
+    deleted_at TEXT,
+    profile_name TEXT,
+    profile_card TEXT,
+    parent_name TEXT,
+    expiration TEXT,
+    started_at TEXT,
+    first_started_at TEXT,
+    office_account_id INTEGER,
+    is_ftth INTEGER NOT NULL DEFAULT 1,
+    is_online INTEGER NOT NULL DEFAULT 0,
+    onu_status TEXT,
+    onu_last_status_change TEXT,
+    onu_signal TEXT,
+    onu_signal_in REAL,
+    onu_signal_out REAL,
+    distance INTEGER,
+    last_send_whatsapp_at TEXT,
+    FOREIGN KEY (office_id) REFERENCES client_offices(id)
+);
 """
 
 
+def _journal_path():
+    return Path(str(DB_PATH) + "-journal")
+
+
+def _preserved_journal_bytes():
+    journal_path = _journal_path()
+    if not journal_path.exists():
+        return None
+    data = journal_path.read_bytes()
+    if data.startswith(JOURNAL_MAGIC):
+        return None
+    return data
+
+
+def _restore_preserved_journal():
+    if _journal_snapshot is None:
+        return
+    _journal_path().write_bytes(_journal_snapshot)
+
+
+def _release_open_connection():
+    global _open_connections
+    with _journal_lock:
+        _open_connections = max(0, _open_connections - 1)
+        if _open_connections == 0:
+            _restore_preserved_journal()
+
+
+class Connection(sqlite3.Connection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._journal_finalizer = weakref.finalize(self, _release_open_connection)
+
+    def close(self):
+        super().close()
+        self._journal_finalizer()
+
+
 def connect():
+    global _open_connections, _journal_snapshot
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys = ON")
-    return con
+    with _journal_lock:
+        if _open_connections == 0:
+            _journal_snapshot = _preserved_journal_bytes()
+        _open_connections += 1
+    con = None
+    try:
+        con = sqlite3.connect(DB_PATH, factory=Connection)
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA foreign_keys = ON")
+        return con
+    except Exception:
+        if con is not None:
+            con.close()
+        else:
+            _release_open_connection()
+        raise
 
 
 def columns(con, table):
@@ -691,6 +924,8 @@ def migrate(con):
     add_column(con, "fdts", "live_count", "INTEGER NOT NULL DEFAULT 0")
     add_column(con, "fdts", "dark_count", "INTEGER NOT NULL DEFAULT 0")
     add_column(con, "fdts", "live_pct", "REAL NOT NULL DEFAULT 0")
+    add_column(con, "fdts", "feeder_color", "TEXT DEFAULT ''")
+    add_column(con, "rings", "feeder_color", "TEXT DEFAULT ''")
     add_column(con, "olts", "board_count", "INTEGER NOT NULL DEFAULT 0")
     add_column(con, "olts", "port_count", "INTEGER NOT NULL DEFAULT 0")
     add_column(con, "olts", "live_count", "INTEGER NOT NULL DEFAULT 0")
@@ -700,17 +935,28 @@ def migrate(con):
         ensure_ports(con, row["id"])
     import_layout(con)
     purge_demo(con)
+    add_column(con, "tickets", "client_id", "INTEGER")
+    import_clients_sample(con)
+    import sync_clients
+    sync_clients.ensure_sync_schema(con)
+    sync_clients.import_legacy_once(con)
+    sync_clients.remap_client_network(con)
+    sync_clients.clear_stale_sync(con)
+    import coverage
+    coverage.import_coverage(con)
 
 
 def init(password_hash):
     con = connect()
-    con.executescript(SCHEMA)
-    count = con.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
-    if count == 0:
-        seed(con, password_hash)
-    migrate(con)
-    con.commit()
-    con.close()
+    try:
+        con.executescript(SCHEMA)
+        count = con.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]
+        if count == 0:
+            seed(con, password_hash)
+        migrate(con)
+        con.commit()
+    finally:
+        con.close()
 
 
 def purge_demo(con):
@@ -751,6 +997,89 @@ def purge_demo(con):
     con.execute(
         "INSERT OR REPLACE INTO layout_meta (key, value) VALUES ('demo_cleared', '1')"
     )
+
+
+def mysql_text(value):
+    if value is None:
+        return None
+    if hasattr(value, "strftime"):
+        return value.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(value, str):
+        return value.strip()
+    return value
+
+
+def mysql_connect():
+    try:
+        import mysql.connector
+    except ImportError:
+        log.warning("mysql.connector is not installed; client sample was not imported")
+        return None
+    try:
+        connection = mysql.connector.connect(**MYSQL_CONFIG)
+        cursor = connection.cursor()
+        cursor.execute("SET SESSION TRANSACTION READ ONLY")
+        cursor.close()
+        return connection
+    except Exception:
+        log.exception("MySQL client sample source is unavailable")
+        return None
+
+
+def import_clients_sample(con):
+    if "clients" not in {
+        row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }:
+        return
+    imported = con.execute(
+        "SELECT value FROM layout_meta WHERE key = 'clients_imported'"
+    ).fetchone()
+    if imported:
+        return
+    mysql = mysql_connect()
+    if mysql is None:
+        return
+    try:
+        cursor = mysql.cursor(dictionary=True)
+        rows = []
+        seen = set()
+        for sql in CLIENT_SAMPLE_QUERIES:
+            cursor.execute(sql)
+            for row in cursor.fetchall():
+                if row["id"] in seen:
+                    continue
+                seen.add(row["id"])
+                rows.append(row)
+        cursor.execute("SELECT id, name FROM offices WHERE deleted_at IS NULL ORDER BY id")
+        for office in cursor.fetchall():
+            con.execute(
+                "INSERT OR IGNORE INTO client_offices (id, name) VALUES (?, ?)",
+                (office["id"], office["name"]),
+            )
+        known_offices = {
+            row["id"] for row in con.execute("SELECT id FROM client_offices")
+        }
+        placeholders = ", ".join("?" * len(CLIENT_COLUMNS))
+        columns_sql = ", ".join(CLIENT_COLUMNS)
+        for row in rows:
+            values = []
+            for column in CLIENT_COLUMNS:
+                value = mysql_text(row.get(column))
+                if column == "office_id" and value not in known_offices:
+                    value = None
+                if column in {"is_trial", "is_pending", "is_suspended", "is_ftth", "is_online"}:
+                    value = 1 if value else 0
+                values.append(value)
+            con.execute(
+                f"INSERT OR IGNORE INTO clients ({columns_sql}) VALUES ({placeholders})",
+                values,
+            )
+        con.execute(
+            "INSERT OR REPLACE INTO layout_meta (key, value) VALUES ('clients_imported', ?)",
+            (str(len(rows)),),
+        )
+    finally:
+        mysql.close()
 
 
 def seed(con, password_hash):

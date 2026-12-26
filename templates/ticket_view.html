@@ -4,7 +4,14 @@
 <header class="page-head">
   <div>
     <h1>{{ ticket.code }}</h1>
-    <p>{{ ticket.customer }} · {{ ticket.phone }} · {{ kinds[ticket.kind] }}</p>
+    <p>
+      {% if ticket.client_id %}
+      <a href="{{ url_for('client_view', client_id=ticket.client_id) }}">{{ ticket.client_name or ticket.customer }}</a>
+      {% else %}
+      {{ ticket.customer }}
+      {% endif %}
+      · {{ ticket.phone }} · {{ kinds[ticket.kind] }}
+    </p>
   </div>
   <span class="pill {{ ticket.status }}">{{ statuses[ticket.status] }}</span>
 </header>
@@ -26,8 +33,46 @@
     {% if ticket.status != "closed" and ticket.assignee_id in (none, g.user.employee_id) %}
     <form method="post"><input type="hidden" name="action" value="take"><button type="submit">بدء التنفيذ</button></form>
     {% endif %}
+    {% if work_rows %}
+    <h2>أعمال السكجول</h2>
+    <ul class="plain">
+      {% for row in work_rows %}
+      <li>
+        <strong>{{ row.work_date }} · {{ row.employee_name or "—" }}</strong>
+        <span>{{ row.task }}</span>
+        <small>{{ work_statuses[row.status] }}{% if row.shift_name %} · {{ row.shift_name }}{% endif %}</small>
+      </li>
+      {% endfor %}
+    </ul>
+    <a href="{{ url_for('schedule', day=work_rows[0].work_date) }}">فتح ورك سكجول</a>
+    {% endif %}
   </section>
   <section class="card">
+    {% if g.user.role in ("admin", "leader") and ticket.status != "closed" %}
+    <h2>تحويل إلى ورك سكجول</h2>
+    <form method="post" class="stack">
+      <input type="hidden" name="action" value="schedule">
+      <label>التاريخ<input type="date" name="work_date" value="{{ today }}" required></label>
+      <label>الموظف
+        <select name="employee_id" required>
+          {% for p in staff %}
+          <option value="{{ p.id }}" {{ "selected" if ticket.assignee_id == p.id }}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>الشفت
+        <select name="shift_id">
+          <option value="">—</option>
+          {% for s in shifts %}
+          <option value="{{ s.id }}">{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>المنطقة<input name="area" value="{{ ticket.area or '' }}"></label>
+      <label>المهمة<input name="task" value="{{ default_task }}" required></label>
+      <button type="submit">تحويل التكت إلى ورك سكجول</button>
+    </form>
+    {% endif %}
     {% if g.user.role in ("admin", "leader") %}
     <h2>تحديث التكت</h2>
     <form method="post" class="stack">

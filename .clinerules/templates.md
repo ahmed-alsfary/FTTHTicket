@@ -20,7 +20,9 @@
 - Authentication: login.html, base.html
 - Dashboard: dashboard.html, error.html
 - Tickets: tickets.html, ticket_form.html, ticket_view.html
-- Network: fdts.html, fats.html, olts.html, ring.html, odf.html
+- Clients: clients.html, client_form.html, client_view.html, clients_sync.html (UI labels: المستخدمين / المستخدم)
+- Network: fdts.html, fats.html, olts.html, ring.html, odf.html, coverage.html
+- Coverage page uses `.page-head`, colored `.coverage-stat` cards, feeder `.swatch` colors, and agent `.pill` names grouped by ring, extra red cabinets, and Bnook
 - Management: departments.html, employees.html
 - Time: shifts.html, schedule.html, attendance.html
 - Time-off: leaves.html, overtime.html
@@ -39,4 +41,5 @@ render_template("template.html", **context)
 
 - Server-side rendering only
 - No client-side JavaScript framework
+- Small page scripts are allowed for UI helpers such as the searchable client select on ticket create, which also fills name, phone, and matching FDT/FAT
 - Bootstrap for styling
