@@ -33,10 +33,16 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/></svg>
         <span class="label">التكتات</span>
       </a>
-      <a href="{{ url_for('clients') }}" class="{{ 'on' if request.endpoint and request.endpoint.startswith('client') }}" title="المستخدمين">
+      <a href="{{ url_for('clients') }}" class="{{ 'on' if request.endpoint in ('clients', 'client_new', 'client_view') }}" title="المستخدمين">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19a4 4 0 0 0-8 0M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19a3.5 3.5 0 0 0-3-3.4M17 7.2a2.5 2.5 0 0 1 0 4.6"/></svg>
         <span class="label">المستخدمين</span>
       </a>
+      {% if g.user.role == "admin" %}
+      <a href="{{ url_for('clients_sync') }}" class="{{ 'on' if request.endpoint == 'clients_sync' }}" title="المكاتب">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6M8 10h2M14 10h2M8 14h2M14 14h2"/></svg>
+        <span class="label">المكاتب</span>
+      </a>
+      {% endif %}
       <a href="{{ url_for('olts') }}" class="{{ 'on' if request.endpoint in ('olts', 'olt_view') }}" title="OLT">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 7V5h8v2M8 17v2h8v-2M9 12h6"/></svg>
         <span class="label" dir="ltr">OLT</span>

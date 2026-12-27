@@ -9,7 +9,7 @@ DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 ### Settings
 - SQLite with row factory for dictionary access
 - Foreign keys enforced (`PRAGMA foreign_keys = ON`)
-- After the last SQLite connection closes, `data/ftth.db-journal` is restored to its original bytes
+- WAL journal mode (`PRAGMA journal_mode = WAL`); SQLite sidecar files stay out of Git
 - Auto-creates data directory if missing
 
 ## Schema
@@ -37,13 +37,14 @@ Old MySQL is used only for a one-time copy. After `layout_meta.legacy_imported` 
 ```python
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH, factory=Connection)
+    con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA journal_mode = WAL")
     return con
 ```
 
-`Connection.close()` restores the original `data/ftth.db-journal` bytes after the last open connection closes.
+WAL mode writes through `data/ftth.db-wal` and `data/ftth.db-shm`. Those files, plus `data/ftth.db-journal`, are runtime SQLite files and are gitignored.
 
 ## Migration Helpers
 

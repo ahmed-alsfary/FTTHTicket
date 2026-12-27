@@ -53,7 +53,8 @@
 - SQLite for simplicity
 - Foreign key enforcement enabled
 - Row factory for dictionary access
-- Original `data/ftth.db-journal` bytes are restored after migrate and connection close
+- WAL journal mode so writes do not create and delete `data/ftth.db-journal`
+- SQLite sidecar files (`*-journal`, `*-wal`, `*-shm`) stay out of Git
 - Per-request connection via `db.connect()`
 
 ### Authentication

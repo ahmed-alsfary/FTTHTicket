@@ -2,14 +2,11 @@ import csv
 import logging
 import os
 import sqlite3
-import threading
-import weakref
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent / "data" / "ftth.db"
 LAYOUT_DIR = Path(__file__).resolve().parent / "data" / "layout"
-JOURNAL_MAGIC = bytes.fromhex("d9d505f920a163d7")
 log = logging.getLogger(__name__)
 MYSQL_CONFIG = {
     "host": os.environ.get("FTTH_MYSQL_HOST", "127.0.0.1"),
@@ -99,10 +96,6 @@ CLIENT_COLUMNS = (
     "distance",
     "last_send_whatsapp_at",
 )
-
-_journal_lock = threading.Lock()
-_open_connections = 0
-_journal_snapshot = None
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS departments (
@@ -513,62 +506,18 @@ CREATE TABLE IF NOT EXISTS clients (
 """
 
 
-def _journal_path():
-    return Path(str(DB_PATH) + "-journal")
-
-
-def _preserved_journal_bytes():
-    journal_path = _journal_path()
-    if not journal_path.exists():
-        return None
-    data = journal_path.read_bytes()
-    if data.startswith(JOURNAL_MAGIC):
-        return None
-    return data
-
-
-def _restore_preserved_journal():
-    if _journal_snapshot is None:
-        return
-    _journal_path().write_bytes(_journal_snapshot)
-
-
-def _release_open_connection():
-    global _open_connections
-    with _journal_lock:
-        _open_connections = max(0, _open_connections - 1)
-        if _open_connections == 0:
-            _restore_preserved_journal()
-
-
-class Connection(sqlite3.Connection):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._journal_finalizer = weakref.finalize(self, _release_open_connection)
-
-    def close(self):
-        super().close()
-        self._journal_finalizer()
-
-
 def connect():
-    global _open_connections, _journal_snapshot
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with _journal_lock:
-        if _open_connections == 0:
-            _journal_snapshot = _preserved_journal_bytes()
-        _open_connections += 1
-    con = None
+    con = sqlite3.connect(DB_PATH)
     try:
-        con = sqlite3.connect(DB_PATH, factory=Connection)
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA foreign_keys = ON")
+        mode = con.execute("PRAGMA journal_mode = WAL").fetchone()[0]
+        if str(mode).lower() != "wal":
+            raise sqlite3.OperationalError(f"SQLite journal_mode is {mode}, expected wal")
         return con
     except Exception:
-        if con is not None:
-            con.close()
-        else:
-            _release_open_connection()
+        con.close()
         raise
 
 

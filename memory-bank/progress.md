@@ -56,6 +56,7 @@ None
 | Display labels | المستخدمين / المستخدم |
 | `is_ftth` | `1` = وطني, `0` = ريسيلر |
 | User sync | SAS reseller and CMS office accounts; FDT/FAT name or id match |
+| Offices page | `/clients/sync` lists offices with subscriber counts and sync accounts |
 
 ## Summary
 

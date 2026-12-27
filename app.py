@@ -1095,8 +1095,46 @@ def clients_sync():
             con.execute("DELETE FROM office_accounts WHERE id = ?", (account_id,))
             con.commit()
             flash("تم حذف حساب المزامنة", "ok")
+        elif action == "add_office":
+            name = (request.form.get("name") or "").strip()
+            if not name:
+                flash("أدخل اسم المكتب", "error")
+            elif con.execute(
+                "SELECT id FROM client_offices WHERE name = ?", (name,)
+            ).fetchone():
+                flash("المكتب موجود مسبقاً", "error")
+            else:
+                con.execute("INSERT INTO client_offices (name) VALUES (?)", (name,))
+                con.commit()
+                flash("تم إضافة المكتب", "ok")
+        elif action == "rename_office":
+            office_id = optional_int(request.form.get("office_id"))
+            name = (request.form.get("name") or "").strip()
+            current = None
+            if office_id and office_id is not False:
+                current = con.execute(
+                    "SELECT id, name FROM client_offices WHERE id = ?",
+                    (office_id,),
+                ).fetchone()
+            if not current:
+                flash("المكتب غير موجود", "error")
+            elif not name:
+                flash("أدخل اسم المكتب", "error")
+            elif name != current["name"] and con.execute(
+                "SELECT id FROM client_offices WHERE name = ? AND id != ?",
+                (name, office_id),
+            ).fetchone():
+                flash("المكتب موجود مسبقاً", "error")
+            else:
+                con.execute(
+                    "UPDATE client_offices SET name = ? WHERE id = ?",
+                    (name, office_id),
+                )
+                con.commit()
+                flash("تم حفظ اسم المكتب", "ok")
         con.close()
-        return redirect(url_for("clients_sync"))
+        tab = "offices" if action in {"add_office", "rename_office"} else "accounts"
+        return redirect(url_for("clients_sync", tab=tab))
     accounts = con.execute(
         """SELECT office_accounts.id, office_accounts.username, office_accounts.type_sas,
                   office_accounts.link, office_accounts.office_id, office_accounts.label,
@@ -1106,7 +1144,19 @@ def clients_sync():
            LEFT JOIN client_offices ON client_offices.id = office_accounts.office_id
            ORDER BY office_accounts.type_sas DESC, office_accounts.username"""
     ).fetchall()
-    offices = con.execute("SELECT id, name FROM client_offices ORDER BY name").fetchall()
+    offices = con.execute(
+        """SELECT client_offices.id, client_offices.name,
+                  COUNT(clients.id) AS client_count
+           FROM client_offices
+           LEFT JOIN clients
+             ON clients.office_id = client_offices.id AND clients.deleted_at IS NULL
+           GROUP BY client_offices.id
+           ORDER BY client_offices.name"""
+    ).fetchall()
+    office_accounts = {}
+    for account in accounts:
+        if account["office_id"]:
+            office_accounts.setdefault(account["office_id"], []).append(account)
     state = sync_clients.clear_stale_sync(con)
     edit_id = optional_int(request.args.get("edit"))
     edit_account = None
@@ -1116,13 +1166,37 @@ def clients_sync():
                FROM office_accounts WHERE id = ?""",
             (edit_id,),
         ).fetchone()
+    edit_office_id = optional_int(request.args.get("edit_office"))
+    edit_office = None
+    if not edit_account and edit_office_id and edit_office_id is not False:
+        edit_office = con.execute(
+            "SELECT id, name FROM client_offices WHERE id = ?",
+            (edit_office_id,),
+        ).fetchone()
+    if edit_account:
+        active_tab = "accounts"
+    elif edit_office or request.args.get("tab") == "offices":
+        active_tab = "offices"
+    elif request.args.get("tab") == "accounts":
+        active_tab = "accounts"
+    else:
+        active_tab = "offices"
+    cms_count = sum(1 for account in accounts if account["type_sas"] == "CMS_JAZIRA")
+    sas_count = sum(1 for account in accounts if account["type_sas"] == "SAS")
+    unlinked_count = sum(1 for account in accounts if not account["office_id"])
     con.close()
     return render_template(
         "clients_sync.html",
         accounts=accounts,
         offices=offices,
+        office_accounts=office_accounts,
         state=state,
         edit_account=edit_account,
+        edit_office=edit_office,
+        active_tab=active_tab,
+        cms_count=cms_count,
+        sas_count=sas_count,
+        unlinked_count=unlinked_count,
         auto_sync=sync_clients.auto_sync_enabled(),
         auto_interval=sync_clients.AUTO_INTERVAL_MINUTES,
         default_sas_link=sync_clients.DEFAULT_SAS_LINK,

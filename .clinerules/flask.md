@@ -15,7 +15,7 @@ app.config["TEMPLATES_AUTO_RELOAD"] = True
 ```
 
 ### Routes (20+)
-- Dashboard, tickets, clients, client sync, departments, employees
+- Dashboard, tickets, clients, offices and client sync, departments, employees
 - Shifts, schedule, attendance, leaves, overtime
 - Network planning (fdts, fats, olts, rings, odf, coverage)
 
